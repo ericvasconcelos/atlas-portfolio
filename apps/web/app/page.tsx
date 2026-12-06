@@ -5,6 +5,7 @@ export default function HomePage() {
   const copy = messages;
   return (
     <main>
+      <a className="skip-link" href="#portfolio-workspace">{copy.skipToWorkspace}</a>
       <header>
         <div className="wordmark">
           <span className="brand">atlas<span>.</span></span>
