@@ -60,37 +60,10 @@ test("reconciles a missing sale fee and keeps both runs", async ({ page }) => {
   await expect(page.getByText(/217\.00/)).toBeVisible();
 });
 
-test("shows localized stale-preview errors in Portuguese", async ({ page }) => {
+test("serves the application in English only", async ({ page }) => {
   await page.goto("/");
-  await page.getByLabel("Language").selectOption("pt-BR");
-  await page.getByRole("button", { name: "Apply" }).click();
-  await expect(page.getByRole("heading", { name: "Suas decisões de investimento começam com clareza." })).toBeVisible();
-
-  await page.getByRole("link", { name: "Entrar" }).click();
-  await expect(page).toHaveURL(/localhost:8080/);
-  await page.getByLabel(/username or email/i).fill("atlas-investor");
-  await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
-  await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/");
-
-  await page.getByLabel("Nome da carteira").fill(`Prévia ${Date.now()}`);
-  await page.getByRole("button", { name: "Criar carteira" }).click();
-  await page.getByLabel("Extrato CSV").setInputFiles({
-    name: "statement.csv",
-    mimeType: "text/csv",
-    buffer: Buffer.from([
-      "external_id,kind,currency,effective_at,amount,instrument,quantity,unit_price,fees",
-      "demo-deposit,deposit,BRL,2026-12-01T12:00:00Z,50,,,,0",
-    ].join("\n")),
-  });
-  await page.getByRole("button", { name: "Criar prévia" }).click();
-  await expect(page.getByRole("button", { name: "Confirmar importação" })).toBeVisible();
-
-  await page.getByLabel("Tipo de transação").selectOption("deposit");
-  await page.getByLabel("Valor", { exact: true }).fill("1");
-  await page.getByRole("button", { name: "Salvar", exact: true }).click();
-  await page.getByRole("button", { name: "Confirmar importação" }).click();
-  await expect(page.locator(".error-message[role='alert']")).toContainText("A carteira mudou após esta prévia.");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
+  await expect(page.locator("#locale")).toHaveCount(0);
 });
 
 test("reopens a reconciled portfolio with its history and balance", async ({ page }) => {
