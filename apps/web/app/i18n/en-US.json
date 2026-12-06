@@ -5,8 +5,6 @@
   "intro": "A place to track your portfolios and understand what drives your wealth.",
   "environment": "Local environment · Project foundation",
   "demoData": "Demo data",
-  "language": "Language",
-  "applyLanguage": "Apply",
   "app": {
     "signIn": "Sign in",
     "signOut": "Sign out",

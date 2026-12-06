@@ -1,7 +1,7 @@
 "use client";
 
 import type { components } from "../../../packages/contracts/src/generated";
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import type { Messages } from "./i18n/config";
 
 type Copy = Messages["app"];
@@ -68,13 +68,27 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
   const [assets, setAssets] = useState<Asset[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const selectedPortfolioId = useRef("");
+  const activePortfolioRequest = useRef(0);
+  const entrySubmissionInFlight = useRef(false);
   const [dashboard, setDashboard] = useState<(PositionView & { portfolio: Portfolio }) | null>(null);
   const [entries, setEntries] = useState<LedgerItem[]>([]);
   const [reconciliations, setReconciliations] = useState<Reconciliation[]>([]);
+  const [entryPending, setEntryPending] = useState(false);
   const [preview, setPreview] = useState<ImportBatch | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  function selectPortfolio(portfolioId: string) {
+    activePortfolioRequest.current += 1;
+    selectedPortfolioId.current = portfolioId;
+    setSelectedId(portfolioId);
+    setDashboard(null);
+    setEntries([]);
+    setReconciliations([]);
+    setPreview((current) => current?.portfolio_id === portfolioId ? current : null);
+  }
 
   const refreshPortfolios = useCallback(async () => {
     const [portfolioResult, assetResult] = await Promise.all([
@@ -83,25 +97,31 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
     ]);
     setPortfolios(portfolioResult.items);
     setAssets(assetResult.items);
-    setSelectedId((current) => current || portfolioResult.items[0]?.id || "");
+    const initialPortfolioId = selectedPortfolioId.current || portfolioResult.items[0]?.id || "";
+    selectedPortfolioId.current = initialPortfolioId;
+    setSelectedId((current) => current || initialPortfolioId);
   }, []);
 
   const refreshSelected = useCallback(async (portfolioId: string) => {
-    if (!portfolioId) return;
+    if (!portfolioId || selectedPortfolioId.current !== portfolioId) return;
+    const requestId = ++activePortfolioRequest.current;
     try {
       const [nextDashboard, entryResult, reconciliationResult] = await Promise.all([
         api<PositionView & { portfolio: Portfolio }>(`portfolios/${portfolioId}/dashboard`),
         api<{ items: LedgerItem[] }>(`portfolios/${portfolioId}/entries`),
         api<{ items: Reconciliation[] }>(`portfolios/${portfolioId}/reconciliations`),
       ]);
+      if (requestId !== activePortfolioRequest.current || selectedPortfolioId.current !== portfolioId) return;
       setDashboard(nextDashboard);
       setEntries(entryResult.items);
       setReconciliations(reconciliationResult.items);
-      if (preview && preview.portfolio_id !== portfolioId) setPreview(null);
+      setPreview((current) => current?.portfolio_id === portfolioId ? current : null);
     } catch (reason) {
-      setError(localizedError(reason, copy));
+      if (requestId === activePortfolioRequest.current && selectedPortfolioId.current === portfolioId) {
+        setError(localizedError(reason, copy));
+      }
     }
-  }, [copy, preview]);
+  }, [copy]);
 
   useEffect(() => {
     let active = true;
@@ -155,7 +175,7 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
         body: { name: String(data.get("name")), base_currency: String(data.get("base_currency")) },
       });
       setPortfolios((current) => [...current, portfolio]);
-      setSelectedId(portfolio.id);
+      selectPortfolio(portfolio.id);
       form.reset();
       setNotice(copy.success);
     });
@@ -163,24 +183,33 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
 
   async function createEntry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedId || !dashboard) return;
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const kind = String(data.get("kind"));
-    const body: Record<string, string> = { kind, currency: dashboard.currency, fees: String(data.get("fees") || "0") };
-    if (kind === "deposit" || kind === "fee") {
-      body.amount = String(data.get("amount"));
-    } else {
-      body.instrument = String(data.get("instrument"));
-      body.quantity = String(data.get("quantity"));
-      body.unit_price = String(data.get("unit_price"));
+    if (!selectedId || !dashboard || dashboard.portfolio_id !== selectedId || entrySubmissionInFlight.current) return;
+    entrySubmissionInFlight.current = true;
+    setEntryPending(true);
+    try {
+      const portfolioId = selectedId;
+      const form = event.currentTarget;
+      const data = new FormData(form);
+      const kind = String(data.get("kind"));
+      const body: Record<string, string> = { kind, currency: dashboard.currency, fees: String(data.get("fees") || "0") };
+      if (kind === "deposit" || kind === "fee") {
+        body.amount = String(data.get("amount"));
+      } else {
+        body.instrument = String(data.get("instrument"));
+        body.quantity = String(data.get("quantity"));
+        body.unit_price = String(data.get("unit_price"));
+      }
+      const idempotencyKey = key();
+      await runAction(async () => {
+        await api(`portfolios/${portfolioId}/entries`, { method: "POST", csrf, idempotencyKey, body });
+        form.reset();
+        setNotice(copy.success);
+        await Promise.all([refreshSelected(portfolioId), refreshPortfolios()]);
+      });
+    } finally {
+      entrySubmissionInFlight.current = false;
+      setEntryPending(false);
     }
-    await runAction(async () => {
-      await api(`portfolios/${selectedId}/entries`, { method: "POST", csrf, idempotencyKey: key(), body });
-      form.reset();
-      setNotice(copy.success);
-      await Promise.all([refreshSelected(selectedId), refreshPortfolios()]);
-    });
   }
 
   async function createPreview(event: FormEvent<HTMLFormElement>) {
@@ -222,7 +251,7 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
 
   async function createReconciliation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedId || !dashboard) return;
+    if (!selectedId || !dashboard || dashboard.portfolio_id !== selectedId) return;
     const form = event.currentTarget;
     const data = new FormData(form);
     await runAction(async () => {
@@ -263,8 +292,8 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
       if (!response.ok) throw new Error("logout failed");
       setSession({ authenticated: false, csrf_token: "" });
       setPortfolios([]);
-      setSelectedId("");
-      setDashboard(null);
+      selectPortfolio("");
+      setPreview(null);
       setCsrf("");
     } catch {
       setError(copy.unknownError);
@@ -313,7 +342,7 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
           </form>
           {portfolios.length > 0 && <div className="portfolio-picker">
             <label htmlFor="portfolio-select">{copy.choosePortfolio}</label>
-            <select id="portfolio-select" value={selectedId} onChange={(event) => setSelectedId(event.target.value)}>
+            <select id="portfolio-select" value={selectedId} onChange={(event) => selectPortfolio(event.target.value)}>
               {portfolios.map((portfolio) => <option key={portfolio.id} value={portfolio.id}>{portfolio.name}</option>)}
             </select>
           </div>}
@@ -346,7 +375,7 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
               </div>
               <label htmlFor="entry-fees">{copy.fees}</label>
               <input id="entry-fees" name="fees" inputMode="decimal" defaultValue="0" />
-              <button type="submit">{copy.save}</button>
+              <button type="submit" disabled={entryPending || dashboard?.portfolio_id !== selectedId}>{copy.save}</button>
             </form>
           </article>
 

@@ -60,10 +60,36 @@ test("reconciles a missing sale fee and keeps both runs", async ({ page }) => {
   await expect(page.getByText(/217\.00/)).toBeVisible();
 });
 
-test("serves the application in English only", async ({ page }) => {
+test("shows stale-preview errors in English", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
   await expect(page.locator("#locale")).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/localhost:8080/);
+  await page.getByLabel(/username or email/i).fill("atlas-investor");
+  await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await expect(page).toHaveURL("http://localhost:3000/");
+
+  await page.getByLabel("Portfolio name").fill(`Stale preview ${Date.now()}`);
+  await page.getByRole("button", { name: "Create a portfolio" }).click();
+  await page.getByLabel("CSV file").setInputFiles({
+    name: "statement.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from([
+      "external_id,kind,currency,effective_at,amount,instrument,quantity,unit_price,fees",
+      "demo-deposit,deposit,BRL,2026-12-01T12:00:00Z,50,,,,0",
+    ].join("\n")),
+  });
+  await page.getByRole("button", { name: "Create preview" }).click();
+  await expect(page.getByRole("button", { name: "Confirm import" })).toBeVisible();
+
+  await page.getByLabel("Transaction type").selectOption("deposit");
+  await page.getByLabel("Amount", { exact: true }).fill("1");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm import" }).click();
+  await expect(page.locator(".error-message[role='alert']")).toContainText("The portfolio changed after this preview.");
 });
 
 test("reopens a reconciled portfolio with its history and balance", async ({ page }) => {

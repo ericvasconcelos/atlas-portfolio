@@ -1,12 +1,8 @@
 import PortfolioApp from "./portfolio-app";
-import { changeLocale } from "./i18n/actions";
-import { localeLabels, messages } from "./i18n/config";
-import { getLocale } from "./i18n/server";
+import { messages } from "./i18n/config";
 
-export default async function HomePage() {
-  const locale = await getLocale();
-  const copy = messages[locale];
-
+export default function HomePage() {
+  const copy = messages;
   return (
     <main>
       <header>
@@ -14,13 +10,6 @@ export default async function HomePage() {
           <span className="brand">atlas<span>.</span></span>
           <span className="header-label">{copy.portfolioLabel}</span>
         </div>
-        <form className="language-picker" action={changeLocale} key={locale}>
-          <label htmlFor="locale">{copy.language}</label>
-          <select id="locale" name="locale" defaultValue={locale}>
-            {Object.entries(localeLabels).map(([value, label]) => <option key={value} value={value} lang={value}>{label}</option>)}
-          </select>
-          <button type="submit">{copy.applyLanguage}</button>
-        </form>
       </header>
       <section>
         <p className="eyebrow">A considered view of your money</p>

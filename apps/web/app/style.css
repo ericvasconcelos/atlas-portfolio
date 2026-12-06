@@ -17,11 +17,7 @@ header {
 
 main { padding-bottom: 44px; }
 header { justify-content: space-between; min-height: 100px; height: auto; padding-block: 18px; flex-wrap: wrap; }
-.wordmark, .language-picker { display: flex; align-items: center; gap: 10px; }
-.language-picker { flex-wrap: wrap; font-size: 13px; }
-.language-picker select, .language-picker button { min-height: 36px; padding: 6px 10px; border: 1px solid #89978b; border-radius: 5px; background: #f5f4ef; color: inherit; font: inherit; }
-.language-picker button { background: #e7ede3; cursor: pointer; }
-.language-picker :focus-visible { outline: 2px solid #365c41; outline-offset: 2px; }
+.wordmark { display: flex; align-items: center; gap: 10px; }
 .table-scroll:focus-visible { outline: 2px solid #365c41; outline-offset: 2px; }
 main > section:first-of-type { max-width: 760px; padding: 80px 0 54px; }
 .workspace { max-width: none; padding: 0 0 54px; }
