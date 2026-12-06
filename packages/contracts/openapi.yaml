@@ -1,0 +1,514 @@
+openapi: 3.1.0
+info:
+  title: Atlas Portfolio API
+  version: 1.0.0
+  description: Local demonstration API. Decimal amounts are JSON strings.
+servers:
+  - url: /api/v1
+security:
+  - sessionCookie: []
+paths:
+  /auth/session:
+    get:
+      operationId: getSession
+      security: []
+      responses:
+        '200':
+          description: Current server session and CSRF token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+  /portfolios:
+    get:
+      operationId: listPortfolios
+      responses:
+        '200':
+          description: Portfolios accessible to the signed-in user.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Portfolio'
+    post:
+      operationId: createPortfolio
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, base_currency]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 80 }
+                base_currency: { type: string, pattern: '^[A-Z]{3}$' }
+      responses:
+        '201':
+          description: Created portfolio.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Portfolio'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /portfolios/{portfolio_id}:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+    get:
+      operationId: getPortfolio
+      responses:
+        '200':
+          description: Authorized portfolio metadata.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Portfolio'
+        '404': { $ref: '#/components/responses/NotFound' }
+  /assets:
+    get:
+      operationId: listAssets
+      responses:
+        '200':
+          description: Active fictional instruments.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [symbol, name, currency, quantity_precision]
+                      properties:
+                        symbol: { type: string }
+                        name: { type: string }
+                        currency: { type: string, pattern: '^[A-Z]{3}$' }
+                        quantity_precision: { type: integer }
+  /portfolios/{portfolio_id}/entries:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+    get:
+      operationId: listEntries
+      responses:
+        '200':
+          description: Immutable ledger entries in portfolio sequence.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/LedgerEntry'
+    post:
+      operationId: createEntry
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEntry'
+      responses:
+        '201':
+          description: Accepted ledger entry.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerEntry'
+        '200':
+          description: Identical idempotent replay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LedgerEntry'
+        '409':
+          description: Balance or idempotency conflict.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /portfolios/{portfolio_id}/positions:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+    get:
+      operationId: getPositions
+      responses:
+        '200':
+          description: Cash, positions, valuation sources, and completeness.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Positions'
+  /portfolios/{portfolio_id}/dashboard:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+    get:
+      operationId: getDashboard
+      responses:
+        '200':
+          description: Portfolio metadata and current positions view.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Positions'
+                  - type: object
+                    required: [portfolio]
+                    properties:
+                      portfolio:
+                        $ref: '#/components/schemas/Portfolio'
+  /portfolios/{portfolio_id}/imports:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+    post:
+      operationId: createImportPreview
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+                mapping_version: { type: string, default: canonical-csv-v1 }
+      responses:
+        '201':
+          description: Stored file and row review preview.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportBatch'
+        '422': { $ref: '#/components/responses/InvalidRequest' }
+  /portfolios/{portfolio_id}/imports/{batch_id}:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+      - name: batch_id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      operationId: getImport
+      responses:
+        '200':
+          description: Import state and row outcomes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportBatch'
+  /portfolios/{portfolio_id}/imports/{batch_id}/confirm:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+      - name: batch_id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: confirmImport
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmImport'
+      responses:
+        '202':
+          description: Confirmation accepted for asynchronous processing.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: string }
+                  status: { type: string, enum: [queued, processing, completed, partial] }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /portfolios/{portfolio_id}/imports/{batch_id}/resume:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+      - name: batch_id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: resumeImport
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '202':
+          description: Remaining rows queued for recovery.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: string }
+                  status: { type: string, const: queued }
+  /portfolios/{portfolio_id}/reconciliations:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+    get:
+      operationId: listReconciliations
+      responses:
+        '200':
+          description: Immutable reconciliation history.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Reconciliation'
+    post:
+      operationId: createReconciliation
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [statement_balance, currency]
+              properties:
+                statement_balance: { type: string, pattern: '^-?[0-9]+(\.[0-9]+)?$' }
+                currency: { type: string, pattern: '^[A-Z]{3}$' }
+                as_of: { type: [string, 'null'], format: date-time }
+                tolerance: { type: string, default: '0.01' }
+      responses:
+        '201':
+          description: Immutable cash comparison snapshot.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reconciliation'
+  /portfolios/{portfolio_id}/reconciliations/{reconciliation_id}/adjustments:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+      - name: reconciliation_id
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      operationId: adjustReconciliation
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount]
+              properties:
+                amount: { type: string, pattern: '^[0-9]+(\.[0-9]+)?$' }
+      responses:
+        '201':
+          description: Audited fee adjustment linked to the discrepancy.
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: atlas_session
+  parameters:
+    PortfolioId:
+      name: portfolio_id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 180 }
+  responses:
+    Unauthorized:
+      description: Authentication required.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: Resource unavailable to this user.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Conflict:
+      description: Resource version or transaction conflict.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    InvalidRequest:
+      description: Request validation failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [detail]
+      properties:
+        detail: { type: string }
+    Session:
+      type: object
+      required: [authenticated, csrf_token]
+      properties:
+        authenticated: { type: boolean }
+        csrf_token: { type: string }
+        user:
+          type: [object, 'null']
+          properties:
+            id: { type: string, format: uuid }
+            email: { type: string, format: email }
+            display_name: { type: string }
+            role: { type: string }
+    Portfolio:
+      type: object
+      required: [id, name, base_currency, version]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        base_currency: { type: string, pattern: '^[A-Z]{3}$' }
+        version: { type: integer }
+        created_at: { type: [string, 'null'], format: date-time }
+    CreateEntry:
+      type: object
+      required: [kind, currency]
+      properties:
+        kind: { type: string, enum: [deposit, purchase, sale, fee] }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        amount: { type: [string, 'null'], pattern: '^-?[0-9]+(\.[0-9]+)?$' }
+        instrument: { type: [string, 'null'] }
+        quantity: { type: [string, 'null'], pattern: '^[0-9]+(\.[0-9]+)?$' }
+        unit_price: { type: [string, 'null'], pattern: '^[0-9]+(\.[0-9]+)?$' }
+        fees: { type: string, default: '0' }
+        effective_at: { type: [string, 'null'], format: date-time }
+    LedgerEntry:
+      type: object
+      required: [id, portfolio_id, sequence, kind, currency, cash_delta, fees, effective_at]
+      properties:
+        id: { type: string, format: uuid }
+        portfolio_id: { type: string, format: uuid }
+        sequence: { type: integer }
+        kind: { type: string, enum: [deposit, purchase, sale, fee] }
+        currency: { type: string }
+        cash_delta: { type: string, description: Decimal string. }
+        instrument: { type: [string, 'null'] }
+        quantity: { type: [string, 'null'] }
+        unit_price: { type: [string, 'null'] }
+        fees: { type: string }
+        cost_basis: { type: string }
+        realized_pnl: { type: string }
+        effective_at: { type: string, format: date-time }
+        source: { type: string }
+        external_key: { type: [string, 'null'] }
+        cash_balance: { type: [string, 'null'] }
+        portfolio_version: { type: [integer, 'null'] }
+        replayed: { type: [boolean, 'null'] }
+    Positions:
+      type: object
+      required: [portfolio_id, currency, portfolio_version, cash, portfolio_value, completeness, positions]
+      properties:
+        portfolio_id: { type: string, format: uuid }
+        currency: { type: string }
+        portfolio_version: { type: integer }
+        cash: { type: string }
+        position_value: { type: [string, 'null'] }
+        portfolio_value: { type: [string, 'null'] }
+        realized_pnl: { type: string }
+        completeness: { type: string, enum: [complete, incomplete] }
+        positions:
+          type: array
+          items:
+            type: object
+            required: [instrument, quantity, cost_basis, average_cost, market_value, unrealized_pnl]
+            properties:
+              instrument: { type: string }
+              quantity: { type: string }
+              cost_basis: { type: string }
+              average_cost: { type: string }
+              realized_pnl: { type: string }
+              price:
+                type: [object, 'null']
+                properties:
+                  value: { type: string }
+                  currency: { type: string }
+                  source: { type: string }
+                  reference_date: { type: string, format: date-time }
+                  version: { type: integer }
+                  quality: { type: string }
+              market_value: { type: [string, 'null'] }
+              unrealized_pnl: { type: [string, 'null'] }
+    ImportBatch:
+      type: object
+      required: [id, portfolio_id, file_hash, mapping_version, mapping_hash, base_version, status, row_count, rows]
+      properties:
+        id: { type: string }
+        portfolio_id: { type: string, format: uuid }
+        file_hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        mapping_version: { type: string }
+        mapping_hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        base_version: { type: integer }
+        status: { type: string, enum: [preview, queued, processing, completed, partial, failed] }
+        row_count: { type: integer }
+        headers: { type: [array, 'null'], items: { type: string } }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: [string, 'null'] }
+              source_line: { type: integer }
+              external_id: { type: [string, 'null'] }
+              payload: { type: object }
+              errors: { type: array, items: { type: string } }
+              status: { type: string }
+              ledger_entry_id: { type: [string, 'null'] }
+    ConfirmImport:
+      type: object
+      required: [file_hash, mapping_version, mapping_hash, base_version]
+      properties:
+        file_hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        mapping_version: { type: string }
+        mapping_hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        base_version: { type: integer, minimum: 1 }
+    Reconciliation:
+      type: object
+      required: [id, statement_balance, ledger_balance, difference, tolerance, currency, as_of, portfolio_version]
+      properties:
+        id: { type: string }
+        statement_balance: { type: string }
+        ledger_balance: { type: string }
+        difference: { type: string, description: Ledger balance minus statement balance. }
+        tolerance: { type: string }
+        currency: { type: string }
+        as_of: { type: string, format: date-time }
+        portfolio_version: { type: integer }
+        adjustment_entry_id: { type: [string, 'null'] }

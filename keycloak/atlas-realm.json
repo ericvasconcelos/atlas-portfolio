@@ -1,0 +1,42 @@
+{
+  "realm": "atlas",
+  "enabled": true,
+  "displayName": "Atlas Portfolio Demo",
+  "clients": [
+    {
+      "clientId": "atlas-web",
+      "name": "Atlas local web session",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "secret": "atlas-local-secret",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:8000/auth/callback"],
+      "webOrigins": ["http://localhost:3000"]
+    }
+  ],
+  "users": [
+    {
+      "id": "0ca3a4d8-f60d-4b4e-bc1a-a9f5327c0001",
+      "username": "atlas-investor",
+      "enabled": true,
+      "email": "investor@atlas.example",
+      "emailVerified": true,
+      "firstName": "Alex",
+      "lastName": "Investor",
+      "credentials": [{"type": "password", "value": "atlas-investor-demo", "temporary": false}]
+    },
+    {
+      "id": "0ca3a4d8-f60d-4b4e-bc1a-a9f5327c0002",
+      "username": "copper-analyst",
+      "enabled": true,
+      "email": "analyst@copperpeak.example",
+      "emailVerified": true,
+      "firstName": "Morgan",
+      "lastName": "Analyst",
+      "credentials": [{"type": "password", "value": "copper-analyst-demo", "temporary": false}]
+    }
+  ]
+}

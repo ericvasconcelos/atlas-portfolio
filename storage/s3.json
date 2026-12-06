@@ -1,0 +1,14 @@
+{
+  "identities": [
+    {
+      "name": "atlas-local",
+      "credentials": [
+        {
+          "accessKey": "atlas-local",
+          "secretKey": "atlas-local-secret"
+        }
+      ],
+      "actions": ["Admin", "Read", "Write", "List", "Tagging"]
+    }
+  ]
+}

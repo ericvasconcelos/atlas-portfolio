@@ -1,0 +1,11 @@
+fastapi==0.115.12
+uvicorn==0.34.2
+SQLAlchemy==2.0.41
+psycopg[binary]==3.2.9
+alembic==1.16.1
+httpx==0.28.1
+python-multipart==0.0.20
+boto3==1.38.27
+celery[redis]==5.5.3
+pytest==8.4.0
+
