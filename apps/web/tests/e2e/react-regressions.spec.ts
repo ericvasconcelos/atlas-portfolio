@@ -1,6 +1,10 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-type MockOptions = { holdPortfolioARequest?: number };
+type MockOptions = {
+  holdPortfolioARequest?: number;
+  holdImportPreview?: boolean;
+  holdFirstImportPoll?: boolean;
+};
 
 function createDeferred() {
   let resolve!: () => void;
@@ -16,9 +20,12 @@ async function installApi(page: Page, options: MockOptions = {}) {
   const counts = {
     dashboardReads: { "portfolio-a": 0, "portfolio-b": 0 },
     entryPosts: 0,
+    importPosts: 0,
     importPolls: 0,
   };
   const lateDashboard = createDeferred();
+  const lateImportPreview = createDeferred();
+  const lateImportPoll = createDeferred();
 
   await page.route("**/api/v1/**", async (route: Route) => {
     const request = route.request();
@@ -71,6 +78,8 @@ async function installApi(page: Page, options: MockOptions = {}) {
       return;
     }
     if (/^portfolios\/portfolio-[ab]\/imports$/.test(pathname) && method === "POST") {
+      counts.importPosts += 1;
+      if (options.holdImportPreview) await lateImportPreview.promise;
       await route.fulfill({ status: 201, json: {
         id: "import-1",
         portfolio_id: "portfolio-a",
@@ -86,6 +95,7 @@ async function installApi(page: Page, options: MockOptions = {}) {
     }
     if (/^portfolios\/portfolio-[ab]\/imports\/import-1$/.test(pathname)) {
       counts.importPolls += 1;
+      if (options.holdFirstImportPoll && counts.importPolls === 1) await lateImportPoll.promise;
       await route.fulfill({ json: {
         id: "import-1",
         portfolio_id: "portfolio-a",
@@ -102,7 +112,12 @@ async function installApi(page: Page, options: MockOptions = {}) {
     await route.fulfill({ status: 404, json: { detail: `Unexpected mock request: ${method} ${pathname}` } });
   });
 
-  return { counts, releaseLateDashboard: lateDashboard.resolve };
+  return {
+    counts,
+    releaseLateDashboard: lateDashboard.resolve,
+    releaseLateImportPreview: lateImportPreview.resolve,
+    releaseLateImportPoll: lateImportPoll.resolve,
+  };
 }
 
 async function openWorkspace(page: Page, options: MockOptions = {}) {
@@ -160,4 +175,46 @@ test("offers only the en-US interface", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
   await expect(page.locator("#locale")).toHaveCount(0);
+});
+
+test("ignores a preview response after switching portfolios", async ({ page }) => {
+  const { counts, releaseLateImportPreview } = await openWorkspace(page, { holdImportPreview: true });
+  await page.locator("#csv-file").setInputFiles({
+    name: "statement.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("external_id,kind,currency,effective_at,amount,instrument,quantity,unit_price,fees\n"),
+  });
+  const previewResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().includes("/portfolios/portfolio-a/imports"),
+  );
+  await page.getByRole("button", { name: "Create preview" }).click();
+  await expect.poll(() => counts.importPosts).toBe(1);
+  await page.getByLabel("Choose a portfolio").selectOption("portfolio-b");
+  await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
+
+  releaseLateImportPreview();
+  await previewResponse;
+  await page.waitForTimeout(100);
+  await expect(page.locator(".import-review")).toHaveCount(0);
+});
+
+test("ignores a status poll response after switching portfolios", async ({ page }) => {
+  const { counts, releaseLateImportPoll } = await openWorkspace(page, { holdFirstImportPoll: true });
+  await page.locator("#csv-file").setInputFiles({
+    name: "statement.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("external_id,kind,currency,effective_at,amount,instrument,quantity,unit_price,fees\n"),
+  });
+  await page.getByRole("button", { name: "Create preview" }).click();
+  await expect.poll(() => counts.importPolls, { timeout: 6000 }).toBe(1);
+  const pollResponse = page.waitForResponse((response) =>
+    response.request().method() === "GET" && response.url().includes("/portfolios/portfolio-a/imports/import-1"),
+  );
+  await page.getByLabel("Choose a portfolio").selectOption("portfolio-b");
+  await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
+
+  releaseLateImportPoll();
+  await pollResponse;
+  await page.waitForTimeout(100);
+  await expect(page.locator(".import-review")).toHaveCount(0);
 });
