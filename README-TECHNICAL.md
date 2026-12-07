@@ -33,7 +33,7 @@ The runnable first delivery includes local OIDC sign-in, server-side sessions, o
 
 Local object storage uses SeaweedFS through its S3-compatible API. The first demo supports assets priced in the portfolio currency, an isolated fictional return example, one-trade simulations, and reproducible JSON reports of those simulations. It does not calculate actual portfolio returns, convert ledger cash across currencies, or provide tax calculations, corporate actions, or benchmarks. Fixed fixture prices are examples and are not investment data. Local Keycloak identities and passwords are for development only.
 
-The initial domain schema is Alembic revision `0002_delivery_schema`, following the original empty `0001_initial` revision. Revision `0003_versioned_valuations` adds immutable valuation inputs and snapshots; `0004_analytics_jobs` adds persisted asynchronous simulation and report jobs. The current local schema head is `0004_analytics_jobs`. Future schema changes must add forward migrations; do not edit an applied revision.
+The initial domain schema is Alembic revision `0002_delivery_schema`, following the original empty `0001_initial` revision. Revision `0003_versioned_valuations` adds immutable valuation inputs and snapshots; `0004_analytics_jobs` adds persisted asynchronous simulation and report jobs; `0005_report_retention` adds report artifact expiry metadata. The current local schema head is `0005_report_retention`. Future schema changes must add forward migrations; do not edit an applied revision.
 
 ### Data sources
 

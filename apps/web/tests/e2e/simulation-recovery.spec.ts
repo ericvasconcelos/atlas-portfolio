@@ -87,7 +87,7 @@ test("recovers a simulation accepted after navigation and resumes polling after 
   await expect.poll(() => submissionCount).toBe(1);
 
   await page.getByRole("link", { name: "Overview", exact: true }).click();
-  await expect(page).toHaveURL("http://localhost:3000/portfolios/portfolio-a");
+  await expect(page).toHaveURL(/\/portfolios\/portfolio-a$/);
   releaseSimulation();
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem("atlas:portfolio:portfolio-a:latest-simulation"))).toBe("simulation-a1");
 
