@@ -5,11 +5,11 @@ import { expect, test } from "@playwright/test";
 test("runs, rejects, and repeats a frozen trade without changing the ledger", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:8080/);
+  await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/portfolios");
+  await expect(page).toHaveURL(/\/portfolios$/);
 
   await page.getByLabel("Portfolio name").fill(`Simulation ${Date.now()}`);
   await page.getByRole("button", { name: "Create a portfolio" }).click();

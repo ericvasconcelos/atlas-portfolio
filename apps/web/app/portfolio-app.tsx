@@ -1091,12 +1091,10 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
         return;
       }
       if (selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath) return;
+      setError(localizedError(reason, copy));
       if (reason instanceof ApiError && [413, 415, 422].includes(reason.status)) {
-        setError("");
-        setCsvFileError(localizedError(reason, copy));
+        setCsvFileError(copy.fileError);
         window.requestAnimationFrame(() => document.getElementById("csv-file")?.focus());
-      } else {
-        setError(localizedError(reason, copy));
       }
     }
   }
@@ -1192,11 +1190,9 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
         return;
       }
       if (selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath) return;
+      setError(localizedError(reason, copy));
       const fields = reconciliationErrorFields(reason);
-      if (fields.length > 0) setError("");
-      else setError(localizedError(reason, copy));
-      const fieldError = localizedError(reason, copy);
-      const nextErrors = Object.fromEntries(fields.map((field) => [field, fieldError || copy.fieldError])) as Partial<Record<ReconciliationField, string>>;
+      const nextErrors = Object.fromEntries(fields.map((field) => [field, copy.fieldError])) as Partial<Record<ReconciliationField, string>>;
       setReconciliationFieldErrors(nextErrors);
       const firstField = fields[0];
       if (firstField) {
@@ -1841,7 +1837,7 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
                   <strong>{dateLabel(record.as_of)}</strong>
                   <p>{copy.ledgerBalance}: {moneyLabel(record.ledger_balance, record.currency)} · {copy.statementBalance}: {moneyLabel(record.statement_balance, record.currency)}</p>
                   <p>{copy.difference}: {moneyLabel(record.difference, record.currency)} · {copy.tolerance}: {moneyLabel(record.tolerance, record.currency)} · {copy.revision}: {record.portfolio_version}</p>
-                  <p>{record.adjustment_entry_id ? copy.adjustmentRecorded : staleReconciliationIds.has(record.id) || dashboard?.portfolio.version !== record.portfolio_version ? copy.reconciliationOutdated : isWithinTolerance(record.difference, record.tolerance) ? copy.withinTolerance : copy.outsideTolerance}</p>
+                  <p role="status">{record.adjustment_entry_id ? copy.adjustmentRecorded : staleReconciliationIds.has(record.id) || dashboard?.portfolio.version !== record.portfolio_version ? copy.reconciliationOutdated : isWithinTolerance(record.difference, record.tolerance) ? copy.withinTolerance : copy.outsideTolerance}</p>
                 </div>
                 {dashboard?.portfolio.version === record.portfolio_version && compareDecimals(record.difference, record.tolerance) === 1 && !record.adjustment_entry_id && !staleReconciliationIds.has(record.id) && <button type="button" onClick={() => void applyFee(record)}>{copy.applyFee}</button>}
                 {record.adjustment_entry_id && <Link className="text-link" href={`${portfolioPath(selectedId, "activity")}#entry-${encodeURIComponent(record.adjustment_entry_id)}`}>{copy.viewAdjustmentEntry}</Link>}

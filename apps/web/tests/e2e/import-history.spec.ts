@@ -16,17 +16,17 @@ async function signIn(page: Page, allowExistingKeycloakSession = false) {
   await page.getByRole("link", { name: "Sign in" }).click();
   const username = page.getByLabel(/username or email/i);
   if (allowExistingKeycloakSession) {
-    await page.waitForURL((url) => url.port === "8080" || url.pathname === "/portfolios", { timeout: 10000 });
+    await page.waitForURL((url) => url.pathname.startsWith("/realms/atlas/") || url.pathname === "/portfolios", { timeout: 10000 });
   } else {
-    await expect(page).toHaveURL(/localhost:8080/);
+    await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
   }
-  if (new URL(page.url()).port === "8080") {
+  if (new URL(page.url()).pathname.startsWith("/realms/atlas/")) {
     await username.waitFor({ state: "visible", timeout: 10000 });
     await username.fill("atlas-investor");
     await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
     await page.getByRole("button", { name: "Sign In" }).click();
   }
-  await expect(page).toHaveURL("http://localhost:3000/portfolios", { timeout: 15000 });
+  await expect(page).toHaveURL(/\/portfolios$/, { timeout: 15000 });
 }
 
 async function uploadCsv(page: Page, content: string, filename: string) {

@@ -3,12 +3,12 @@ import { expect, test } from "@playwright/test";
 test("reconciles a missing sale fee and keeps both runs", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:8080/);
+  await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
 
-  await expect(page).toHaveURL("http://localhost:3000/portfolios");
+  await expect(page).toHaveURL(/\/portfolios$/);
   const portfolioNameField = page.getByLabel("Portfolio name");
   await portfolioNameField.focus();
   await page.keyboard.press("Tab");
@@ -72,11 +72,11 @@ test("reconciles a missing sale fee and keeps both runs", async ({ page }) => {
 test("does not offer a fee adjustment for a negative cash difference", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:8080/);
+  await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/portfolios");
+  await expect(page).toHaveURL(/\/portfolios$/);
 
   const portfolioName = `Negative difference ${Date.now()}`;
   await page.getByLabel("Portfolio name").fill(portfolioName);
@@ -97,11 +97,11 @@ test("does not offer a fee adjustment for a negative cash difference", async ({ 
 test("hides a rejected adjustment until the user records a fresh comparison", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:8080/);
+  await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/portfolios");
+  await expect(page).toHaveURL(/\/portfolios$/);
 
   const portfolioName = `Stale adjustment ${Date.now()}`;
   await page.getByLabel("Portfolio name").fill(portfolioName);
@@ -136,11 +136,11 @@ test("shows stale-preview errors in English", async ({ page }) => {
   await expect(page.locator("#locale")).toHaveCount(0);
 
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:8080/);
+  await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/portfolios");
+  await expect(page).toHaveURL(/\/portfolios$/);
 
   await page.getByLabel("Portfolio name").fill(`Stale preview ${Date.now()}`);
   await page.getByRole("button", { name: "Create a portfolio" }).click();
@@ -172,11 +172,11 @@ test("shows stale-preview errors in English", async ({ page }) => {
 test("reopens a reconciled portfolio with its history and balance", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:8080/);
+  await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/portfolios");
+  await expect(page).toHaveURL(/\/portfolios$/);
 
   const portfolioPicker = page.getByLabel("Choose a portfolio");
   await expect(portfolioPicker).toBeVisible();
@@ -194,11 +194,11 @@ test("reopens a reconciled portfolio with its history and balance", async ({ pag
 test("creates a persistent BRL 200 deposit", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:8080/);
+  await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/portfolios");
+  await expect(page).toHaveURL(/\/portfolios$/);
 
   const portfolioName = "Persistent deposit " + Date.now();
   await page.getByLabel("Portfolio name").fill(portfolioName);
@@ -214,11 +214,11 @@ test("creates a persistent BRL 200 deposit", async ({ page }) => {
 test("reopens a persistent BRL 200 deposit", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
-  await expect(page).toHaveURL(/localhost:8080/);
+  await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL("http://localhost:3000/");
+  await expect(page).toHaveURL(/\/$/);
 
   const portfolioPicker = page.getByLabel("Choose a portfolio");
   await expect(portfolioPicker).toBeVisible();
