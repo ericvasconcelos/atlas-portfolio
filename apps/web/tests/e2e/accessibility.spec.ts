@@ -9,8 +9,9 @@ function createDeferred() {
   return { promise, release };
 }
 
-async function installApi(page: Page, authenticated = true, options: { holdSession?: boolean } = {}) {
+async function installApi(page: Page, authenticated = true, options: { holdSession?: boolean; csvValidationFailureOnce?: boolean } = {}) {
   const session = createDeferred();
+  let csvPosts = 0;
   await page.route("**/api/auth/logout", async (route) => {
     await route.fulfill({ json: { logged_out: true } });
   });
@@ -71,6 +72,11 @@ async function installApi(page: Page, authenticated = true, options: { holdSessi
       return;
     }
     if (pathname === "portfolios/portfolio-a/imports" && request.method() === "POST") {
+      csvPosts += 1;
+      if (options.csvValidationFailureOnce && csvPosts === 1) {
+        await route.fulfill({ status: 422, json: { detail: "CSV is missing required columns: amount" } });
+        return;
+      }
       await route.fulfill({ status: 201, json: {
         id: "import-1",
         portfolio_id: portfolio.id,
@@ -255,6 +261,34 @@ test("has no axe WCAG A/AA violations across workspace destinations and CSV prev
   await expect(page.getByText("Amount is required")).toBeVisible();
 
   await expectNoAxeViolations(page);
+});
+
+test("associates CSV validation details with the file field and allows correction", async ({ page }) => {
+  await installApi(page, true, { csvValidationFailureOnce: true });
+  await page.goto("/portfolios/portfolio-a/imports");
+  await expect(page.getByRole("heading", { name: "Review a CSV import" })).toBeVisible();
+
+  const csvInput = page.locator("#csv-file");
+  await csvInput.setInputFiles({
+    name: "missing-amount.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("external_id,kind,currency,effective_at\ndemo-deposit,deposit,BRL,2026-12-04T12:00:00Z\n"),
+  });
+  await page.getByRole("button", { name: "Create preview" }).click();
+
+  await expect(csvInput).toBeFocused();
+  await expect(csvInput).toHaveAttribute("aria-invalid", "true");
+  await expect(csvInput).toHaveAttribute("aria-describedby", "csv-file-error");
+  await expect(page.locator("#csv-file-error")).toHaveText("CSV is missing required columns: amount");
+  await expect(page.getByRole("alert")).toHaveCount(0);
+
+  await csvInput.setInputFiles({
+    name: "corrected.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("external_id,kind,currency,effective_at,amount,instrument,quantity,unit_price,fees\ndemo-deposit,deposit,BRL,2026-12-04T12:00:00Z,10,,,,0\n"),
+  });
+  await page.getByRole("button", { name: "Create preview" }).click();
+  await expect(page.getByRole("button", { name: "Confirm import" })).toBeVisible();
 });
 
 test("reflows every workspace destination without page-level horizontal scrolling at 320 CSS pixels", async ({ page }) => {
