@@ -14,7 +14,7 @@ After cloning the repository, install the local checks for branch names and comm
 bash scripts/install-git-hooks.sh
 ~~~
 
-Use short-lived branches named `<type>/<lowercase-kebab-case-description>`, such as `feat/csv-import` and `fix/cash-rounding`, for all contributors and tools. Commit subjects follow `type(scope): description`. GitHub Actions repeats these checks for pushes and pull requests.
+Use short-lived branches named `<type>/<lowercase-kebab-case-description>`, such as `feat/csv-import` and `fix/cash-rounding`, for all contributors and tools. Commit subjects follow `type(scope): description`. A GitHub ruleset blocks creation of `codex/*` refs, and GitHub Actions checks branch names and commit subjects on pushes and pull requests.
 
 ## Local environment
 
