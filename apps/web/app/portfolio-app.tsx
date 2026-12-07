@@ -123,6 +123,7 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
   const [notice, setNotice] = useState("");
 
   function selectPortfolio(portfolioId: string) {
+    if (selectedPortfolioId.current === portfolioId) return;
     activePortfolioRequest.current += 1;
     selectedPortfolioId.current = portfolioId;
     setSelectedId(portfolioId);
