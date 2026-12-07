@@ -4,6 +4,11 @@ import { expect, test } from "@playwright/test";
 import { expectAppUrl } from "./navigation";
 
 test("runs, rejects, and repeats a frozen trade without changing the ledger", async ({ page }) => {
+  const openMobileNavigation = async () => {
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await expect(page.getByRole("dialog", { name: "Portfolio navigation" })).toBeVisible();
+  };
+
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/realms\/atlas\/protocol\/openid-connect\/auth/);
@@ -63,6 +68,7 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   const reportArtifact = JSON.parse(await readFile((await reportDownload.path())!, "utf8")) as { report_type: string; manifest: { source_simulation_id: string }; manifest_sha256: string };
   expect(reportArtifact.report_type).toBe("simulation_scenario");
   expect(reportArtifact.manifest.source_simulation_id).toBeTruthy();
+  await openMobileNavigation();
   await page.getByRole("link", { name: "Simulation", exact: true }).click();
   await expect(page.getByText("Cash balance: R$1,000.00")).toBeVisible();
 
@@ -72,6 +78,7 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   await expect(page.getByText("Available cash does not cover the purchase value and explicit fees.")).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("insufficient_cash")).toBeVisible();
 
+  await openMobileNavigation();
   await page.getByRole("link", { name: "Activity", exact: true }).click();
   const ledgerRows = page.getByRole("table", { name: "All portfolio activity" }).getByRole("row");
   await expect(ledgerRows).toHaveCount(2);

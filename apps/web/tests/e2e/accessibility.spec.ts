@@ -187,7 +187,7 @@ test("has no axe WCAG A/AA violations on the signed-out screen", async ({ page }
 test("keeps the skip-link target focused while the workspace loads", async ({ page }) => {
   const { releaseSession } = await installApi(page, true, { holdSession: true });
   await page.goto("/");
-  await expect(page.getByRole("status")).toContainText("Loading portfolio data");
+  await expect(page.getByRole("region", { name: "Loading portfolio data…" })).toHaveAttribute("aria-busy", "true");
 
   const skipLink = page.getByRole("link", { name: "Skip to portfolio workspace" });
   await page.keyboard.press("Tab");
@@ -212,8 +212,7 @@ test("supports the skip link and keyboard traversal across the workspace", async
   await expect(page.locator("#portfolio-workspace")).toBeFocused();
 
   const tabStops = [
-    page.getByLabel("Choose a portfolio"),
-    page.getByRole("button", { name: "Sign out" }),
+    page.locator(".workspace-sidebar").getByRole("link", { name: "Atlas Portfolio home" }),
     page.getByRole("link", { name: "Portfolios" }),
     page.getByRole("link", { name: "Overview", exact: true }),
     page.getByRole("link", { name: "Activity", exact: true }),
@@ -222,12 +221,26 @@ test("supports the skip link and keyboard traversal across the workspace", async
     page.getByRole("link", { name: "Reports", exact: true }),
     page.getByRole("link", { name: "Imports", exact: true }),
     page.getByRole("link", { name: "Reconciliation", exact: true }),
+    page.getByRole("button", { name: "Sign out" }),
     page.getByRole("region", { name: "Portfolio positions and price evidence" }),
     page.getByRole("link", { name: "Record transaction" }),
     page.getByRole("link", { name: "View activity" }),
   ];
 
   for (const tabStop of tabStops) {
+    await page.keyboard.press("Tab");
+    await expect(tabStop).toBeFocused();
+  }
+
+  await skipLink.focus();
+  const headerTabStops = [
+    page.locator(".site-header .wordmark"),
+    page.getByLabel("Choose a portfolio"),
+    page.getByRole("button", { name: "Hide portfolio values" }),
+    page.getByLabel("Language", { exact: true }),
+    page.getByRole("button", { name: /^Color theme:/ }),
+  ];
+  for (const tabStop of headerTabStops) {
     await page.keyboard.press("Tab");
     await expect(tabStop).toBeFocused();
   }
@@ -360,11 +373,17 @@ test("reflows every workspace destination without page-level horizontal scrollin
   const expectNoPageOverflow = async () => {
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   };
+  const openMobileNavigation = async () => {
+    await page.getByRole("button", { name: "Open navigation menu" }).click();
+    await expect(page.getByRole("dialog", { name: "Portfolio navigation" })).toBeVisible();
+  };
 
   await expectNoPageOverflow();
+  await openMobileNavigation();
   await page.getByRole("link", { name: "Activity", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
   await expectNoPageOverflow();
+  await openMobileNavigation();
   await page.getByRole("link", { name: "Imports", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Review a CSV import" })).toBeVisible();
   await expectNoPageOverflow();
@@ -376,6 +395,7 @@ test("reflows every workspace destination without page-level horizontal scrollin
   await page.getByRole("button", { name: "Create preview" }).click();
   await expect(page.getByRole("heading", { name: "Import details" })).toBeVisible();
   await expectNoPageOverflow();
+  await openMobileNavigation();
   await page.getByRole("link", { name: "Reconciliation", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Reconcile cash", exact: true })).toBeVisible();
   await expectNoPageOverflow();

@@ -4,9 +4,9 @@
   "private": true,
   "packageManager": "bun@1.4.5",
   "scripts": {
-    "dev": "bun --bun run next dev -H 0.0.0.0",
+    "dev": "bun --bun run next dev -H 0.0.0.0 -p 3010",
     "build": "bun --bun run next build",
-    "start": "bun --bun run next start -H 0.0.0.0",
+    "start": "bun --bun run next start -H 0.0.0.0 -p 3010",
     "contracts:generate": "bun --bun run openapi-typescript ../../packages/contracts/openapi.yaml -o ../../packages/contracts/src/generated.ts",
     "contracts:check": "bun scripts/check-contracts.mjs",
     "test:e2e": "PW_DISABLE_TS_ESM=1 bun --bun run playwright test",

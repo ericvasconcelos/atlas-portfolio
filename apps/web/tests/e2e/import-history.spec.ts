@@ -52,7 +52,7 @@ test("reopens preview and partial import batches from history after a new sessio
   await uploadCsv(page, partialCsv, "partial-import.csv");
   await expect(page.getByText("Amount is required")).toBeVisible();
   await page.getByRole("button", { name: "Confirm import" }).click();
-  await expect(page.locator(".import-state")).toContainText("partial", { timeout: 30000 });
+  await expect(page.locator(".import-state")).toContainText("Partially completed", { timeout: 30000 });
   const partialBatchUrl = page.url();
 
   await page.getByRole("link", { name: "Upload another CSV" }).click();
@@ -68,8 +68,8 @@ test("reopens preview and partial import batches from history after a new sessio
   await expect(page.getByRole("heading", { name: portfolioName })).toBeVisible();
   await page.getByRole("link", { name: "Imports", exact: true }).click();
   const history = page.getByRole("list").filter({ has: page.getByRole("link", { name: "Open import" }).first() });
-  await expect(history).toContainText("preview");
-  await expect(history).toContainText("partial");
+  await expect(history).toContainText("Preview");
+  await expect(history).toContainText("Partially completed");
   await page.screenshot({ path: "test-results/stage-5-import-history-desktop.png", fullPage: true });
   await page.setViewportSize({ width: 320, height: 900 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
@@ -79,10 +79,10 @@ test("reopens preview and partial import batches from history after a new sessio
   await expect(page).toHaveURL(previewBatchUrl);
   await expect(page.getByRole("button", { name: "Confirm import" })).toBeVisible();
   await page.getByRole("link", { name: "Upload another CSV" }).click();
-  const partialSummary = page.locator(".import-history-list li").filter({ hasText: "partial" });
+  const partialSummary = page.locator(".import-history-list li").filter({ hasText: "Partially completed" });
   await partialSummary.getByRole("link", { name: "Open import" }).click();
   await expect(page).toHaveURL(partialBatchUrl);
-  await expect(page.locator(".import-state")).toContainText("partial");
+  await expect(page.locator(".import-state")).toContainText("Partially completed");
   await expect(page.locator(".import-summary")).toContainText("Accepted: 1");
   await expect(page.locator(".import-summary")).toContainText("Rejected: 1");
 });
