@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { expectAppUrl } from "./navigation";
 
 test("explains the synthetic price, FX, fee, and external-flow bridge accessibly", async ({ page }) => {
   await page.goto("/");
@@ -8,7 +9,7 @@ test("explains the synthetic price, FX, fee, and external-flow bridge accessibly
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL(/\/portfolios$/);
+  await expectAppUrl(page, /\/portfolios$/);
 
   await page.getByLabel("Portfolio name").fill(`Return explanation ${Date.now()}`);
   await page.getByRole("button", { name: "Create a portfolio" }).click();

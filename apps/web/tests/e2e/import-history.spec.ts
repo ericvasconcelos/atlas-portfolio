@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { expectAppUrl } from "./navigation";
 
 const partialCsv = [
   "external_id,kind,currency,effective_at,amount,instrument,quantity,unit_price,fees",
@@ -26,7 +27,7 @@ async function signIn(page: Page, allowExistingKeycloakSession = false) {
     await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
     await page.getByRole("button", { name: "Sign In" }).click();
   }
-  await expect(page).toHaveURL(/\/portfolios$/, { timeout: 15000 });
+  await expectAppUrl(page, /\/portfolios$/);
 }
 
 async function uploadCsv(page: Page, content: string, filename: string) {
