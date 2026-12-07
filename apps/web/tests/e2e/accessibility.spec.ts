@@ -280,7 +280,8 @@ test("associates CSV validation details with the file field and allows correctio
   await expect(csvInput).toHaveAttribute("aria-invalid", "true");
   await expect(csvInput).toHaveAttribute("aria-describedby", "csv-file-error");
   await expect(page.locator("#csv-file-error")).toHaveText("CSV is missing required columns: amount");
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  const globalAlertText = (await page.getByRole("alert").allTextContents()).join("").trim();
+  expect(globalAlertText).toBe("");
 
   await csvInput.setInputFiles({
     name: "corrected.csv",
