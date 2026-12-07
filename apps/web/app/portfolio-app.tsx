@@ -253,6 +253,7 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
   const [selectedId, setSelectedId] = useState("");
   const selectedPortfolioId = useRef("");
   const activePortfolioRequest = useRef(0);
+  const importPreviewRequest = useRef(0);
   const entrySubmissionInFlight = useRef(false);
   const focusSignInAfterSignOut = useRef(false);
   const signInHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -324,6 +325,7 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
   function selectPortfolio(portfolioId: string) {
     if (selectedPortfolioId.current === portfolioId) return;
     activePortfolioRequest.current += 1;
+    importPreviewRequest.current += 1;
     selectedPortfolioId.current = portfolioId;
     setSelectedId(portfolioId);
     setRoutePortfolioUnavailable(false);
@@ -766,15 +768,17 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
   useEffect(() => {
     if (!preview || routeSection !== "imports" || routeImportBatchId !== preview.id || !selectedId || !["queued", "processing"].includes(preview.status)) return;
     let active = true;
+    const portfolioId = selectedId;
+    const batchId = preview.id;
     const timer = window.setInterval(() => {
-      api<ImportBatch>(`portfolios/${selectedId}/imports/${preview.id}`)
+      api<ImportBatch>(`portfolios/${portfolioId}/imports/${batchId}`)
         .then((next) => {
-          if (!active || selectedPortfolioId.current !== selectedId) return;
-          setPreview(next);
-          if (!["queued", "processing"].includes(next.status)) void refreshSelected(selectedId);
+          if (!active || selectedPortfolioId.current !== portfolioId) return;
+          setPreview((current) => current?.id === batchId && current.portfolio_id === portfolioId ? next : current);
+          if (!["queued", "processing"].includes(next.status)) void refreshSelected(portfolioId);
         })
         .catch((reason) => {
-          if (active && selectedPortfolioId.current === selectedId) setError(localizedError(reason, copy));
+          if (active && selectedPortfolioId.current === portfolioId) setError(localizedError(reason, copy));
         });
     }, 1500);
     return () => {
@@ -1074,6 +1078,7 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
     event.preventDefault();
     const portfolioId = selectedPortfolioId.current;
     if (!portfolioId) return;
+    const requestId = ++importPreviewRequest.current;
     const requestPath = pathnameRef.current;
     const data = new FormData(event.currentTarget);
     setCsvFileError("");
@@ -1081,16 +1086,16 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
     setNotice("");
     try {
       const next = await api<ImportBatch>(`portfolios/${portfolioId}/imports`, { method: "POST", csrf, body: data });
-      if (selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath) return;
+      if (requestId !== importPreviewRequest.current || selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath) return;
       setPreview(next);
       router.push(`${portfolioPath(portfolioId, "imports")}/${encodeURIComponent(next.id)}`);
     } catch (reason) {
+      if (requestId !== importPreviewRequest.current || selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath) return;
       if (reason instanceof ApiError && reason.status === 401) {
         expireSession();
         setError(localizedError(reason, copy));
         return;
       }
-      if (selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath) return;
       setError(localizedError(reason, copy));
       if (reason instanceof ApiError && [413, 415, 422].includes(reason.status)) {
         setCsvFileError(copy.fileError);
