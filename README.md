@@ -6,6 +6,16 @@ Atlas helps investors and analysts answer three questions about a portfolio: wha
 
 [Architecture, technology, and development guide](README-TECHNICAL.md)
 
+## Git conventions
+
+After cloning the repository, install the local checks for branch names and commit messages:
+
+~~~sh
+bash scripts/install-git-hooks.sh
+~~~
+
+Use short-lived branches such as `feat/csv-import` and `fix/cash-rounding`. Commit subjects follow `type(scope): description`. GitHub Actions repeats these checks for pushes and pull requests.
+
 ## Local environment
 
 With Docker and Docker Compose running, copy the local demo configuration and start the services from the project root:
