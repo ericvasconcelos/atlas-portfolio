@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 type MockOptions = {
   holdPortfolioARequest?: number;
@@ -372,11 +373,45 @@ test("does not refresh portfolio data for each import status poll", async ({ pag
   expect(counts.dashboardReads["portfolio-a"]).toBe(dashboardReads);
 });
 
-test("offers only the en-US interface", async ({ page }) => {
-  await installApi(page);
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("lang", "en-US");
-  await expect(page.locator("#locale")).toHaveCount(0);
+test("supports browser locale and persisted interface preferences", async ({ browser }) => {
+  const context = await browser.newContext({ locale: "pt-BR", colorScheme: "light" });
+  try {
+    const page = await context.newPage();
+    await installApi(page);
+    await page.goto("/portfolios/portfolio-a");
+
+    const locale = page.locator(".locale-control select");
+    const theme = page.locator(".theme-toggle-button");
+    await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+    await expect(locale.locator("option")).toHaveCount(3);
+    await expect(page.locator("html")).not.toHaveAttribute("data-theme");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await expect(theme).toHaveAttribute("aria-pressed", "true");
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect(theme).toHaveAttribute("aria-pressed", "false");
+
+    await locale.selectOption("es");
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeVisible();
+
+    await theme.click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    const darkModeAccessibility = await new AxeBuilder({ page })
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .analyze();
+    expect(darkModeAccessibility.violations).toEqual([]);
+
+    await page.getByRole("button", { name: "Ocultar valores de la cartera" }).click();
+    await expect(page.getByText("••••••").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Mostrar valores de la cartera" })).toHaveAttribute("aria-pressed", "true");
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.getByRole("button", { name: "Mostrar valores de la cartera" })).toHaveAttribute("aria-pressed", "true");
+  } finally {
+    await context.close();
+  }
 });
 
 test("shows the create action as the empty portfolio state", async ({ page }) => {
@@ -386,7 +421,7 @@ test("shows the create action as the empty portfolio state", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "Portfolios", exact: true })).toBeVisible();
   await expect(page.getByText("Create a portfolio to get started.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Create a portfolio" })).toBeEnabled();
-  await expect(page.getByText("Overview", { exact: true })).toHaveAttribute("aria-disabled", "true");
+  await expect(page.locator(".workspace-navigation-link.is-disabled").filter({ hasText: "Overview" })).toHaveAttribute("aria-disabled", "true");
 });
 
 test("opens the portfolio list and preserves navigation through browser history", async ({ page }) => {
