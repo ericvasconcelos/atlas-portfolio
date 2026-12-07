@@ -9,8 +9,8 @@ permissions:
   contents: read
 
 jobs:
-  validate:
-    name: validate
+  e2e-validation:
+    name: e2e-validation
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
