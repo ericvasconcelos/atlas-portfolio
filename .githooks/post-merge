@@ -1,0 +1,6 @@
+#!/bin/sh
+repository_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+"$repository_root/scripts/cleanup-merged-branches.sh" || {
+  printf 'Atlas local branch cleanup skipped because its check could not complete.\n' >&2
+}
+exit 0

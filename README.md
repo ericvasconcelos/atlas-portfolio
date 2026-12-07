@@ -8,13 +8,13 @@ Atlas helps investors and analysts answer three questions about a portfolio: wha
 
 ## Git conventions
 
-After cloning the repository, install the local checks for branch names and commit messages:
+After cloning the repository, install the local Git hooks:
 
 ~~~sh
 bash scripts/install-git-hooks.sh
 ~~~
 
-Use short-lived branches named `<type>/<lowercase-kebab-case-description>`, such as `feat/csv-import` and `fix/cash-rounding`, for all contributors and tools. Commit subjects follow `type(scope): description`. A GitHub ruleset blocks creation of `codex/*` refs, and GitHub Actions checks branch names and commit subjects on pushes and pull requests.
+Use short-lived branches named `<type>/<lowercase-kebab-case-description>`, such as `feat/csv-import` and `fix/cash-rounding`, for all contributors and tools. Commit subjects follow `type(scope): description`. A GitHub ruleset blocks creation of `codex/*` refs, and GitHub Actions checks branch names and commit subjects on pushes and pull requests. The installer enables pruning of deleted remote refs. GitHub deletes merged PR branches remotely, and the local hooks remove a topic branch after its upstream is gone and its commits are already integrated into `master`. Branches checked out in any worktree are kept until they are no longer in use. Run `bash scripts/cleanup-merged-branches.sh --dry-run` to review existing candidates, then run it without `--dry-run` to clean them up.
 
 ## Local environment
 
