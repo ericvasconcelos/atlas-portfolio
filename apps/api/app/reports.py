@@ -2,8 +2,9 @@
 
 import hashlib
 import json
+import os
 from copy import deepcopy
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -14,6 +15,24 @@ from app.valuation import utc_isoformat
 
 REPORT_CALCULATION_VERSION = "simulation-scenario-report-v1"
 REPORT_SCHEMA_VERSION = "scenario-report-manifest-v1"
+
+
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def configured_retention_days() -> int | None:
+    """Return the approved retention duration, or None while retention is disabled."""
+    configured = os.getenv("REPORT_RETENTION_DAYS", "").strip()
+    if not configured:
+        return None
+    try:
+        days = int(configured)
+    except ValueError as error:
+        raise RuntimeError("REPORT_RETENTION_DAYS must be a positive integer") from error
+    if days < 1:
+        raise RuntimeError("REPORT_RETENTION_DAYS must be a positive integer")
+    return days
 
 
 class ReportIdempotencyConflict(Exception):
@@ -140,6 +159,7 @@ def create_report_job(
         current_attempt_id=new_id(),
         attempt_number=0,
         input_manifest=input_manifest,
+        retention_days=configured_retention_days(),
     )
     db.add(job)
     db.flush()
@@ -162,9 +182,10 @@ def report_artifact(job_manifest: dict) -> bytes:
     return _canonical_bytes(payload)
 
 
-def report_job_json(job: AnalyticsJob, *, replayed: bool = False) -> dict:
+def report_job_json(job: AnalyticsJob, *, replayed: bool = False, now: datetime | None = None) -> dict:
     status = job.status
-    if job.expires_at is not None and job.expires_at <= datetime.now(timezone.utc):
+    current_time = now or utcnow()
+    if job.expires_at is not None and job.expires_at <= current_time:
         status = "expired"
     return {
         "id": job.id,

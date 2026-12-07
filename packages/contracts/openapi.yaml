@@ -343,19 +343,29 @@ paths:
         schema: { type: string, format: uuid }
     get:
       operationId: downloadPortfolioReport
-      description: Streams a completed, unexpired JSON artifact only after portfolio and organization authorization and checksum verification.
+      description: Streams a completed JSON artifact only after portfolio and organization authorization and checksum verification. Once server UTC time reaches expires_at, status is expired and download returns 410 regardless of whether storage cleanup has run.
       responses:
         '200':
           description: Reproducible simulation scenario report.
           headers:
             Content-Disposition:
-              schema: { type: string }
+              description: Attachment filename assigned by the report service.
+              required: true
+              schema: { type: string, pattern: '^attachment; filename=' }
+            Cache-Control:
+              description: Prevents private report artifacts from being cached.
+              required: true
+              schema: { type: string, enum: [no-store] }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ScenarioReportArtifact' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
-        '410': { description: The report has expired. }
+        '410':
+          description: The report has expired at the server UTC deadline.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /portfolios/{portfolio_id}/reports/{report_id}/retry:
     parameters:
@@ -979,7 +989,7 @@ components:
             - { type: 'null' }
         failure_code: { type: [string, 'null'] }
         artifact_sha256: { type: [string, 'null'], pattern: '^[a-f0-9]{64}$' }
-        expires_at: { type: [string, 'null'], format: date-time, description: Null until a retention duration is configured. }
+        expires_at: { type: [string, 'null'], format: date-time, description: UTC deadline set after the first successful publication for jobs enrolled at creation; null for legacy or unenrolled jobs. }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         replayed: { type: boolean }

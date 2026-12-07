@@ -264,9 +264,15 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
   const [simulationSubmitting, setSimulationSubmitting] = useState(false);
   const [reportJob, setReportJob] = useState<ReportJob | null>(null);
   const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportDownloading, setReportDownloading] = useState(false);
+  const [reportDownloadErrorFor, setReportDownloadErrorFor] = useState<string | null>(null);
   const [reportDetailLoading, setReportDetailLoading] = useState(false);
   const [reportDetailError, setReportDetailError] = useState(false);
   const [reportReloadKey, setReportReloadKey] = useState(0);
+  const reportDownloadButtonRef = useRef<HTMLButtonElement>(null);
+  const regenerateReportButtonRef = useRef<HTMLButtonElement>(null);
+  const [reportExpiryFocusRequest, setReportExpiryFocusRequest] = useState(0);
+  const handledReportExpiryFocusRequest = useRef(0);
   const [entryPending, setEntryPending] = useState(false);
   const [entryKind, setEntryKind] = useState<EntryKind>("deposit");
   const [entryFieldErrors, setEntryFieldErrors] = useState<Partial<Record<EntryField, string>>>({});
@@ -624,7 +630,8 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
       try {
         const job = await api<ReportJob>(`portfolios/${portfolioId}/reports/${encodeURIComponent(reportId)}`);
         if (!active || selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath || activePortfolioRequest.current !== requestGeneration) return;
-        setReportJob(job);
+        if (job.status === "expired") markReportExpired(job, true);
+        else setReportJob((current) => current?.id === job.id && current.status === "expired" ? current : job);
         setReportDetailError(false);
         setReportDetailLoading(false);
         setError("");
@@ -653,6 +660,61 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
       if (timer !== undefined) window.clearInterval(timer);
     };
   }, [copy, expireSession, pathname, reportReloadKey, routePortfolioId, routeReportJobId, routeSection, selectedId]);
+
+  useEffect(() => {
+    if (reportJob?.status !== "completed" || !reportJob.expires_at || routeSection !== "reports") return;
+    let active = true;
+    let inFlight = false;
+    let timer: number | undefined;
+    const portfolioId = reportJob.portfolio_id;
+    const reportId = reportJob.id;
+    const requestPath = pathname;
+    const requestGeneration = activePortfolioRequest.current;
+    const scheduleExpiryCheck = (expiresAt: string) => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      const untilExpiry = Date.parse(expiresAt) - Date.now();
+      const delay = !Number.isFinite(untilExpiry) || untilExpiry <= 0
+        ? 30_000
+        : Math.max(1000, Math.min(untilExpiry, 2_147_000_000));
+      timer = window.setTimeout(() => void refreshExpiryStatus(), delay);
+    };
+    const refreshExpiryStatus = async () => {
+      if (!active || inFlight) return;
+      inFlight = true;
+      try {
+        const job = await api<ReportJob>(`portfolios/${portfolioId}/reports/${encodeURIComponent(reportId)}`);
+        if (!active || selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath || activePortfolioRequest.current !== requestGeneration) return;
+        if (job.status === "expired") markReportExpired(job, true);
+        else setReportJob((current) => current?.id === job.id && current.status === "expired" ? current : job);
+        if (job.status === "completed" && job.expires_at) scheduleExpiryCheck(job.expires_at);
+      } catch (reason) {
+        if (reason instanceof ApiError && reason.status === 401) expireSession();
+        if (active) timer = window.setTimeout(() => void refreshExpiryStatus(), 5000);
+      } finally {
+        inFlight = false;
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (!document.hidden) void refreshExpiryStatus();
+    };
+    scheduleExpiryCheck(reportJob.expires_at);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      active = false;
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [expireSession, pathname, reportJob?.expires_at, reportJob?.id, reportJob?.portfolio_id, reportJob?.status, routeSection]);
+
+  useEffect(() => {
+    if (
+      reportJob?.status === "expired"
+      && reportExpiryFocusRequest > handledReportExpiryFocusRequest.current
+    ) {
+      handledReportExpiryFocusRequest.current = reportExpiryFocusRequest;
+      regenerateReportButtonRef.current?.focus();
+    }
+  }, [reportExpiryFocusRequest, reportJob?.status]);
 
   useEffect(() => {
     if (!session?.authenticated || loading || pathname === "/" || !portfolioListReady) return;
@@ -947,6 +1009,67 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
     }
   }
 
+  function markReportExpired(job: ReportJob, focusIfDownloadIsActive: boolean) {
+    if (focusIfDownloadIsActive && document.activeElement === reportDownloadButtonRef.current) {
+      setReportExpiryFocusRequest((request) => request + 1);
+    }
+    setReportJob((current) => current?.id === job.id
+      && current.portfolio_id === job.portfolio_id
+      && current.status === "expired"
+      ? current
+      : job);
+  }
+
+  async function downloadReport() {
+    const job = reportJob;
+    const portfolioId = selectedPortfolioId.current;
+    if (!job || job.status !== "completed" || !portfolioId || reportDownloading) return;
+    const requestPath = pathnameRef.current;
+    const isCurrentReport = () => selectedPortfolioId.current === portfolioId
+      && pathnameRef.current === requestPath
+      && routeReportJobId === job.id;
+    setReportDownloading(true);
+    setReportDownloadErrorFor(null);
+    try {
+      const response = await fetch(`/api/v1/portfolios/${encodeURIComponent(portfolioId)}/reports/${encodeURIComponent(job.id)}/download`, {
+        cache: "no-store",
+      });
+      if (!isCurrentReport()) return;
+      if (response.status === 410) {
+        setReportExpiryFocusRequest((request) => request + 1);
+        markReportExpired({ ...job, status: "expired" }, false);
+        return;
+      }
+      if (response.status === 401) {
+        expireSession();
+        return;
+      }
+      if (!response.ok) {
+        setReportDownloadErrorFor(job.id);
+        return;
+      }
+      const contentDisposition = response.headers.get("content-disposition") ?? "";
+      const encodedFilename = contentDisposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+      const plainFilename = contentDisposition.match(/filename="?([^";]+)"?/i)?.[1];
+      const filename = decodeURIComponent(encodedFilename ?? plainFilename ?? `atlas-scenario-report-${job.id}.json`).replace(/[\\/]/g, "_");
+      const blob = await response.blob();
+      if (!isCurrentReport()) return;
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = objectUrl;
+      link.download = filename;
+      link.hidden = true;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch {
+      if (isCurrentReport()) setReportDownloadErrorFor(job.id);
+    } finally {
+      setReportDownloading(false);
+    }
+  }
+
   async function createPreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const portfolioId = selectedPortfolioId.current;
@@ -968,10 +1091,12 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
         return;
       }
       if (selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath) return;
-      setError(localizedError(reason, copy));
       if (reason instanceof ApiError && [413, 415, 422].includes(reason.status)) {
-        setCsvFileError(copy.fileError);
+        setError("");
+        setCsvFileError(localizedError(reason, copy));
         window.requestAnimationFrame(() => document.getElementById("csv-file")?.focus());
+      } else {
+        setError(localizedError(reason, copy));
       }
     }
   }
@@ -1067,9 +1192,11 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
         return;
       }
       if (selectedPortfolioId.current !== portfolioId || pathnameRef.current !== requestPath) return;
-      setError(localizedError(reason, copy));
       const fields = reconciliationErrorFields(reason);
-      const nextErrors = Object.fromEntries(fields.map((field) => [field, copy.fieldError])) as Partial<Record<ReconciliationField, string>>;
+      if (fields.length > 0) setError("");
+      else setError(localizedError(reason, copy));
+      const fieldError = localizedError(reason, copy);
+      const nextErrors = Object.fromEntries(fields.map((field) => [field, fieldError || copy.fieldError])) as Partial<Record<ReconciliationField, string>>;
       setReconciliationFieldErrors(nextErrors);
       const firstField = fields[0];
       if (firstField) {
@@ -1483,9 +1610,10 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
             <p role="status">{reportJob.status === "queued" ? copy.reportPreparing : reportJob.status === "processing" ? copy.reportProcessing : reportJob.status === "completed" ? copy.reportReady : reportJob.status === "failed" ? copy.reportFailed : copy.reportExpired}</p>
             {reportJob.failure_code && <p role="alert" className="error-message">{reportJob.failure_code}</p>}
             {reportJob.status === "failed" && <button type="button" disabled={reportSubmitting} onClick={() => void retryReport()}>{reportSubmitting ? copy.reportSubmitting : copy.retryReport}</button>}
-            {reportJob.status === "expired" && reportManifest && <button type="button" disabled={reportSubmitting} onClick={() => void createReportFor(reportManifest.manifest.source_simulation_id)}>{reportSubmitting ? copy.reportSubmitting : copy.regenerateReport}</button>}
-            {reportJob.status === "completed" && reportManifest && <>
-              <p><a className="text-link" href={`/api/v1/portfolios/${encodeURIComponent(selectedId)}/reports/${encodeURIComponent(reportJob.id)}/download`}>{copy.downloadReport}</a></p>
+            {reportJob.status === "expired" && reportManifest && <button ref={regenerateReportButtonRef} type="button" disabled={reportSubmitting} onClick={() => void createReportFor(reportManifest.manifest.source_simulation_id)}>{reportSubmitting ? copy.reportSubmitting : copy.regenerateReport}</button>}
+              {reportJob.status === "completed" && reportManifest && <>
+              <p><button ref={reportDownloadButtonRef} className="text-link" type="button" aria-disabled={reportDownloading} aria-busy={reportDownloading} onClick={() => void downloadReport()}>{reportDownloading ? copy.reportDownloading : copy.downloadReport}</button></p>
+              {reportDownloadErrorFor === reportJob.id && <p role="alert" className="error-message">{copy.reportDownloadFailed}</p>}
               <dl className="report-manifest">
                 <div><dt>{copy.reportRevision}</dt><dd>{reportManifest.manifest.portfolio_revision}</dd></div>
                 <div><dt>{copy.reportAsOf}</dt><dd>{dateLabel(reportManifest.manifest.period.as_of, true)}</dd></div>
@@ -1713,7 +1841,7 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
                   <strong>{dateLabel(record.as_of)}</strong>
                   <p>{copy.ledgerBalance}: {moneyLabel(record.ledger_balance, record.currency)} · {copy.statementBalance}: {moneyLabel(record.statement_balance, record.currency)}</p>
                   <p>{copy.difference}: {moneyLabel(record.difference, record.currency)} · {copy.tolerance}: {moneyLabel(record.tolerance, record.currency)} · {copy.revision}: {record.portfolio_version}</p>
-                  <p role="status">{record.adjustment_entry_id ? copy.adjustmentRecorded : staleReconciliationIds.has(record.id) || dashboard?.portfolio.version !== record.portfolio_version ? copy.reconciliationOutdated : isWithinTolerance(record.difference, record.tolerance) ? copy.withinTolerance : copy.outsideTolerance}</p>
+                  <p>{record.adjustment_entry_id ? copy.adjustmentRecorded : staleReconciliationIds.has(record.id) || dashboard?.portfolio.version !== record.portfolio_version ? copy.reconciliationOutdated : isWithinTolerance(record.difference, record.tolerance) ? copy.withinTolerance : copy.outsideTolerance}</p>
                 </div>
                 {dashboard?.portfolio.version === record.portfolio_version && compareDecimals(record.difference, record.tolerance) === 1 && !record.adjustment_entry_id && !staleReconciliationIds.has(record.id) && <button type="button" onClick={() => void applyFee(record)}>{copy.applyFee}</button>}
                 {record.adjustment_entry_id && <Link className="text-link" href={`${portfolioPath(selectedId, "activity")}#entry-${encodeURIComponent(record.adjustment_entry_id)}`}>{copy.viewAdjustmentEntry}</Link>}

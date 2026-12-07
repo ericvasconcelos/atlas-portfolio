@@ -679,7 +679,7 @@ def download_portfolio_report(
         AnalyticsJob.kind == "report",
         AnalyticsJob.portfolio_id == portfolio.id,
         AnalyticsJob.organization_id == actor.organization_id,
-    ))
+    ).with_for_update())
     if job is None:
         raise HTTPException(status_code=404, detail="Report not found")
     job_status = report_job_json(job)["status"]

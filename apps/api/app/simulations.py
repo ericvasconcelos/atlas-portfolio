@@ -31,6 +31,10 @@ PERCENT_QUANTUM = Decimal("0.00000001")
 logger = logging.getLogger(__name__)
 
 
+def utcnow() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 class SimulationIdempotencyConflict(Exception):
     """Raised when an idempotency key is reused with different simulation inputs."""
 
@@ -579,7 +583,7 @@ def _claim_job(job_id: str, attempt_id: str) -> dict | None:
             return None
         job.status = "processing"
         job.attempt_number += 1
-        job.lease_until = datetime.now(timezone.utc) + JOB_LEASE
+        job.lease_until = utcnow() + JOB_LEASE
         return {
             "input_manifest": job.input_manifest,
             "attempt_id": job.current_attempt_id,
@@ -604,13 +608,15 @@ def _finish_job(
             return {"status": "missing"}
         if job.current_attempt_id != attempt_id or job.status != "processing":
             return {"status": "stale_attempt"}
-        if job.lease_until is None or job.lease_until <= datetime.now(timezone.utc):
+        if job.lease_until is None or job.lease_until <= utcnow():
             return {"status": "lease_expired"}
         job.result = result
         job.failure_code = failure_code
         if job.kind == "report" and failure_code is None:
             job.artifact_key = artifact_key
             job.artifact_sha256 = artifact_sha256
+            if job.retention_days is not None and job.expires_at is None:
+                job.expires_at = utcnow() + timedelta(days=job.retention_days)
         if job.replay_of:
             original = db.get(AnalyticsJob, job.replay_of)
             job.result_matches_replay = bool(
@@ -670,7 +676,7 @@ def process_analytics_job(job_id: str, attempt_id: str) -> dict:
 
 def retry_analytics_job(db: Session, job: AnalyticsJob) -> AnalyticsJob:
     """Queue a new attempt only after a failure or an expired processing lease."""
-    now = datetime.now(timezone.utc)
+    now = utcnow()
     locked_job = db.scalar(select(AnalyticsJob).where(AnalyticsJob.id == job.id).with_for_update())
     if locked_job is None:
         raise ValueError("Analytics job not found")
