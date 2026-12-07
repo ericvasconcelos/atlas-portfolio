@@ -330,6 +330,9 @@ The goals below are **proposals for validation**, not results already achieved. 
 - Target WCAG 2.2 AA: semantic HTML, full keyboard navigation, visible and predictable focus, accessible names, field-associated error messages, contrast, zoom, and respect for reduced motion.
 - Provide text alternatives and accessible tables for charts; check complex components, filters, dialogs, notifications, and loading states with screen readers. Do not rely on color alone.
 - **Acceptance:** automated axe checks and manual keyboard and screen-reader tests on main journeys; document browser, assistive technology, results, and open issues.
+- **Current demo coverage:** Playwright runs axe WCAG 2.2 A/AA checks on the signed-out screen, workspace, and CSV preview, checks the skip link and workspace tab order, and verifies reflow at 320 CSS pixels.
+- **Manual Chrome zoom check:** On the authenticated demo dashboard, the page had no global horizontal overflow at 200% or 500% zoom. At 500% (384 CSS pixels wide), the positions table remained internally scrollable.
+- **Screen readers:** VoiceOver was not evaluated in this session. Automated checks and browser zoom review do not establish WCAG conformance.
 
 ### Architecture, scale, and resilience
 

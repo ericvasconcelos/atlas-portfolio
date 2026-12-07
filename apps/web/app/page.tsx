@@ -18,7 +18,9 @@ export default function HomePage() {
         <p className="intro">{copy.intro}</p>
         <p className="note">{copy.environment}</p>
       </section>
-      <PortfolioApp copy={copy.app} />
+      <div id="portfolio-workspace" tabIndex={-1}>
+        <PortfolioApp copy={copy.app} />
+      </div>
       <footer>
         Atlas Portfolio <span>{copy.demoData}</span>
       </footer>

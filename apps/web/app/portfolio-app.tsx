@@ -301,15 +301,18 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
 
   async function createPreview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!selectedId) return;
+    const portfolioId = selectedPortfolioId.current;
+    if (!portfolioId) return;
     const data = new FormData(event.currentTarget);
     setCsvFileError("");
     setError("");
     setNotice("");
     try {
-      const next = await api<ImportBatch>(`portfolios/${selectedId}/imports`, { method: "POST", csrf, body: data });
+      const next = await api<ImportBatch>(`portfolios/${portfolioId}/imports`, { method: "POST", csrf, body: data });
+      if (selectedPortfolioId.current !== portfolioId) return;
       setPreview(next);
     } catch (reason) {
+      if (selectedPortfolioId.current !== portfolioId) return;
       setError(localizedError(reason, copy));
       if (reason instanceof ApiError && [413, 415, 422].includes(reason.status)) {
         setCsvFileError(copy.fileError);
@@ -319,9 +322,10 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
   }
 
   async function confirmPreview() {
-    if (!preview || !selectedId) return;
+    const portfolioId = selectedPortfolioId.current;
+    if (!preview || !portfolioId || preview.portfolio_id !== portfolioId) return;
     await runAction(async () => {
-      const result = await api<{ id: string; status: string }>(`portfolios/${selectedId}/imports/${preview.id}/confirm`, {
+      const result = await api<{ id: string; status: string }>(`portfolios/${portfolioId}/imports/${preview.id}/confirm`, {
         method: "POST",
         csrf,
         body: {
@@ -337,9 +341,10 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
   }
 
   async function resumePreview() {
-    if (!preview || !selectedId) return;
+    const portfolioId = selectedPortfolioId.current;
+    if (!preview || !portfolioId || preview.portfolio_id !== portfolioId) return;
     await runAction(async () => {
-      await api(`portfolios/${selectedId}/imports/${preview.id}/resume`, { method: "POST", csrf });
+      await api(`portfolios/${portfolioId}/imports/${preview.id}/resume`, { method: "POST", csrf });
       setPreview({ ...preview, status: "queued" });
     });
   }
@@ -409,10 +414,10 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
     }
   }
 
-  if (loading) return <p id="portfolio-workspace" className="loading" role="status" tabIndex={-1}>{copy.loading}</p>;
+  if (loading) return <p className="loading" role="status">{copy.loading}</p>;
   if (!session?.authenticated) {
     return (
-      <section id="portfolio-workspace" className="signin-card" aria-labelledby="signin-heading" tabIndex={-1}>
+      <section className="signin-card" aria-labelledby="signin-heading">
         <p className="eyebrow">Atlas demo</p>
         <h2 ref={signInHeadingRef} id="signin-heading" tabIndex={-1}>{copy.notSignedIn}</h2>
         <a className="button-link" href="http://localhost:8000/auth/login">{copy.signIn}</a>
@@ -426,7 +431,7 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
   const importErrorCount = preview?.rows.filter((row) => Boolean(row.errors?.length)).length ?? 0;
 
   return (
-    <section id="portfolio-workspace" className="workspace" aria-label="Portfolio workspace" tabIndex={-1}>
+    <section className="workspace" aria-label="Portfolio workspace">
       <div className="workspace-bar">
         <p>{copy.signedInAs} <strong>{session.user?.display_name ?? session.user?.email}</strong></p>
         <button type="button" className="quiet-button" onClick={signOut}>{copy.signOut}</button>
