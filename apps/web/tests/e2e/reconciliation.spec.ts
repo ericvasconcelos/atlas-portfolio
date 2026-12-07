@@ -109,6 +109,9 @@ test("reopens a reconciled portfolio with its history and balance", async ({ pag
   expect(targetName).toBeTruthy();
   await portfolioPicker.selectOption({ label: targetName! });
   await expect(page.getByRole("heading", { name: targetName! })).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: `Portfolio data loaded: ${targetName!}` }),
+  ).toBeVisible({ timeout: 15_000 });
   await expect(page.locator(".metric-grid")).toContainText("145.00");
   await expect(page.locator(".metric-grid")).toContainText("217.00");
   await expect(page.getByText(/Difference \(ledger minus statement\):/)).toHaveCount(2);
