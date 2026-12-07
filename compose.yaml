@@ -66,6 +66,7 @@ services:
       OIDC_INTERNAL_URL: ${OIDC_INTERNAL_URL:-http://keycloak:8080/realms/atlas}
       OIDC_CALLBACK: ${OIDC_CALLBACK:-http://localhost:8000/auth/callback}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      ATLAS_DASHBOARD_AS_OF: ${ATLAS_DASHBOARD_AS_OF:-}
       S3_ENDPOINT: http://storage:8333
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:-atlas-local}
       S3_SECRET_KEY: ${S3_SECRET_KEY:-atlas-local-secret}

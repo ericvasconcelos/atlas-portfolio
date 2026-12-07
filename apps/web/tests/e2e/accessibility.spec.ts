@@ -49,7 +49,7 @@ async function installApi(page: Page, authenticated = true, options: { holdSessi
           quantity: "2.00000000",
           average_cost: "10.00",
           market_value: "24.00",
-          price: { source: "Atlas demo", reference_date: "2026-12-04", version: 1 },
+          price: { source: "Atlas demo", reference_date: "2026-12-04", version: 1, quality: "fictional", freshness: "fresh" },
         }],
         completeness: "complete",
       } });
@@ -211,6 +211,22 @@ test("signs out and moves focus to the sign-in heading", async ({ page }) => {
   const signInHeading = page.getByRole("heading", { name: /sign in with a local demo account/i });
   await expect(signInHeading).toBeVisible();
   await expect(signInHeading).toBeFocused();
+});
+
+test("moves route focus when session storage is unavailable", async ({ page }) => {
+  await installApi(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "sessionStorage", {
+      configurable: true,
+      get() { throw new DOMException("Storage is blocked", "SecurityError"); },
+    });
+  });
+  await page.goto("/portfolios/portfolio-a");
+
+  const overviewHeading = page.getByRole("heading", { name: "Demo portfolio" });
+  await expect(overviewHeading).toBeFocused();
+  await page.getByRole("link", { name: "Activity", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeFocused();
 });
 
 test("has no axe WCAG A/AA violations across workspace destinations and CSV preview", async ({ page }) => {

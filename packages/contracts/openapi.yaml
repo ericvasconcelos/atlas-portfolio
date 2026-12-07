@@ -703,6 +703,7 @@ components:
               realized_pnl: { type: string }
               price:
                 type: [object, 'null']
+                required: [value, currency, source, reference_date, version, quality, freshness]
                 properties:
                   value: { type: string }
                   currency: { type: string }
@@ -710,6 +711,7 @@ components:
                   reference_date: { type: string, format: date-time }
                   version: { type: integer }
                   quality: { type: string }
+                  freshness: { type: string, enum: [fresh, stale] }
               market_value: { type: [string, 'null'] }
               unrealized_pnl: { type: [string, 'null'] }
     CreateValuation:

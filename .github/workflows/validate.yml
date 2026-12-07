@@ -29,7 +29,9 @@ jobs:
           npm exec playwright install --with-deps chromium
 
       - name: Configure demo environment
-        run: cp .env.example .env
+        run: |
+          cp .env.example .env
+          echo 'ATLAS_DASHBOARD_AS_OF=2026-12-07T21:00:00Z' >> .env
 
       - name: Validate Compose configuration
         run: docker compose config --quiet
