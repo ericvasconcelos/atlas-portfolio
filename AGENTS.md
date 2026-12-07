@@ -4,7 +4,7 @@ Read [README.md](README.md) to understand the product and [README-TECHNICAL.md](
 
 ## Project language
 
-Use US English (`en-US`) for all project-authored text, including documentation, comments, human-facing identifiers, commit messages, agent profiles, skill instructions, and interface copy. English is the only supported project language: do not add non-English catalogs or language selectors. Keep all documentation, examples, and runtime text in English.
+Use US English (`en-US`) for project documentation, comments, human-facing identifiers, commit messages, agent profiles, and skill instructions. The product interface supports US English (`en-US`), Brazilian Portuguese (`pt-BR`), and Spanish (`es`). Keep interface translations in their locale catalogs and provide a language selector. Use the browser language when no saved preference exists, default to `en-US` when unsupported, and persist the user's selection. Keep documentation and examples in English.
 
 ## Commits
 

@@ -4,7 +4,7 @@
 
 Make the local demo easy to follow from portfolio selection through cash reconciliation. The next UI milestone lets an investor see what the portfolio is worth, inspect the transactions behind it, and recover from an import or reconciliation problem. The first analytics milestone explains the change in portfolio value after reconciliation. Simulations and reports follow once their data and calculation inputs can be reproduced.
 
-This roadmap follows the [product README](../README.md), the [technical specification](../README-TECHNICAL.md#technical-specification), and the [financial acceptance scenarios](../README-TECHNICAL.md#acceptance-scenarios). The [local delivery plan](atlas-local.md) records the first delivery. Its historical locale instructions predate the current [en-US-only project policy](../AGENTS.md#project-language).
+This roadmap follows the [product README](../README.md), the [technical specification](../README-TECHNICAL.md#technical-specification), and the [financial acceptance scenarios](../README-TECHNICAL.md#acceptance-scenarios). The [local delivery plan](atlas-local.md) records the first delivery. Current dashboard visual, locale, and preference decisions are documented in the [Atlas dashboard redesign plan](atlas-dashboard-redesign-plan.md); they supersede this roadmap's earlier UI guidance.
 
 ## Starting point
 
@@ -12,7 +12,7 @@ The current local checkout has Keycloak sign-in, scoped portfolios, deposits, pu
 
 The checked-in [OpenAPI contract](../packages/contracts/openapi.yaml) provides a dashboard, ledger list, import creation/lookup/history, and reconciliation history. Historical valuation and FX, attribution, simulations, and reports need their own contracts. The current reconciliation compares a statement against current ledger cash at the recorded revision; historical reconciliation still needs a ledger-as-of contract. Portfolio access is enforced by the server.
 
-The working tree observed during planning includes accessibility and Keycloak theme changes. Use the integrated version of these changes as the UI baseline and re-run its checks before measuring improvements.
+This roadmap records earlier accessibility and Keycloak theme work. Use the integrated dashboard described in the current redesign plan as the UI baseline and re-run its checks before measuring further improvements.
 
 ## Information architecture
 
@@ -44,7 +44,7 @@ Instrument   Quantity   Average cost   Market value   Price details
 Asset        6          BRL 10.20      BRL 72.00      Source · date · version
 ~~~
 
-At narrow widths, stack the portfolio context and summary, then the positions table. Use named, keyboard-focusable scroll containers for wide tables. Retain the warm neutral and forest-green brand seen in the app and Keycloak work. Use a display face for major headings and legible sans-serif UI text with right-aligned tabular numbers. Use text alongside status color. Review low-fidelity flows at 1440, 768, and 320 CSS pixels before implementation. The first Overview can use tables alone. When a chart is introduced, pair it with a text summary and an accessible table.
+At narrow widths, stack the portfolio context and summary, then the positions table. Use named, keyboard-focusable scroll containers for wide tables. Follow the approved blue-petrol, turquoise, and pale-neutral design with system, light, and dark themes. Use a refined system sans-serif hierarchy with tabular financial numerals. Use text alongside status color. Review the integrated experience at 1440, 768, and 320 CSS pixels. Overview uses existing supported data and tables; when a chart is introduced, pair it with a text summary and an accessible table.
 
 ### Required states and financial meaning
 
@@ -88,7 +88,7 @@ Use the existing [session proxy](../apps/web/app/api/v1/%5B...path%5D/route.ts),
 
 ### 2. Overview and Activity
 
-Use existing dashboard, assets, and ledger routes. Make the valuation and its quality prominent on Overview. Keep source, date, and version visible per position. Show complete demo activity, with chronological ordering and a visible source. Use an explicit en-US locale and portfolio currency. Use precise formatting that preserves the supported monetary and quantity scales. Preserve the manual transaction validation and concurrency guarantees in the [ledger](../apps/api/app/ledger.py). Defer server pagination and advanced filtering until the ledger contract supports them.
+Use existing dashboard, assets, and ledger routes. Make the valuation and its quality prominent on Overview. Keep source, date, and version visible per position. Show complete demo activity, with chronological ordering and a visible source. Use the selected interface locale for labels and formatting while preserving the portfolio currency and supported monetary and quantity scales. Preserve the manual transaction validation and concurrency guarantees in the [ledger](../apps/api/app/ledger.py). Defer server pagination and advanced filtering until the ledger contract supports them.
 
 **Exit criteria.** The reference flow shows BRL 145.00 cash, BRL 72.00 position value, BRL 217.00 total, and six units with BRL 10.20 average cost. Activity exposes the BRL 6.20 realized result for the sale. Removing its price leaves cash visible and the aggregate valuation unavailable. Repeat the duplicate submission and portfolio switching regression tests, including mutation responses. Run web checks and API positions and trade integration tests.
 
