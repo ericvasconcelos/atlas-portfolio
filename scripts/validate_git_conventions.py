@@ -12,7 +12,7 @@ from typing import Iterable
 
 
 BRANCH_PATTERN = re.compile(
-    r"(?:feat|fix|docs|test|refactor|perf|build|ci|chore|style|revert|codex)/"
+    r"(?:feat|fix|docs|test|refactor|perf|build|ci|chore|style|revert)/"
     r"[a-z0-9]+(?:-[a-z0-9]+)*\Z"
 )
 COMMIT_SUBJECT_PATTERN = re.compile(
@@ -176,7 +176,7 @@ def main() -> int:
             return 0
         print(
             f"Branch {arguments.name!r} is invalid. Use <type>/<lowercase-kebab-case>, "
-            "such as feat/add-import, or codex/<lowercase-kebab-case>.",
+            "such as feat/add-import or fix/correct-rounding.",
             file=sys.stderr,
         )
         return 1

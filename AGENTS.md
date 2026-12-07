@@ -14,7 +14,7 @@ Use `feat` for features and `fix` for fixes. Other suitable types include `docs`
 
 ## Branches
 
-Use short-lived branches named `<type>/<lowercase-kebab-case-description>`, such as `feat/csv-import` or `fix/cash-rounding`. Use the commit types above, plus `revert`, for `<type>`. Codex-created branches use the `codex/<lowercase-kebab-case-description>` prefix. The default branch `master` is reserved.
+Use short-lived branches named `<type>/<lowercase-kebab-case-description>`, such as `feat/csv-import` or `fix/cash-rounding`. Use the commit types above, plus `revert`, for `<type>`. This convention applies to every branch, including branches created by Codex; do not use the `codex/` prefix. The default branch `master` is reserved.
 
 After cloning, install the repository's Git hooks with `bash scripts/install-git-hooks.sh`. The hooks check commit subjects, local branch reference updates, and outgoing pushes. GitHub Actions repeats the branch and commit checks for pushes and pull requests.
 
