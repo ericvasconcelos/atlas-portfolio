@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { expectAppUrl } from "./navigation";
 
 test("runs, rejects, and repeats a frozen trade without changing the ledger", async ({ page }) => {
   await page.goto("/");
@@ -9,7 +10,7 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL(/\/portfolios$/);
+  await expectAppUrl(page, /\/portfolios$/);
 
   await page.getByLabel("Portfolio name").fill(`Simulation ${Date.now()}`);
   await page.getByRole("button", { name: "Create a portfolio" }).click();

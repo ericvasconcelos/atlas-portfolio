@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { expectAppUrl } from "./navigation";
 
 test("reconciles a missing sale fee and keeps both runs", async ({ page }) => {
   await page.goto("/");
@@ -8,7 +9,7 @@ test("reconciles a missing sale fee and keeps both runs", async ({ page }) => {
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
 
-  await expect(page).toHaveURL(/\/portfolios$/);
+  await expectAppUrl(page, /\/portfolios$/);
   const portfolioNameField = page.getByLabel("Portfolio name");
   await portfolioNameField.focus();
   await page.keyboard.press("Tab");
@@ -76,7 +77,7 @@ test("does not offer a fee adjustment for a negative cash difference", async ({ 
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL(/\/portfolios$/);
+  await expectAppUrl(page, /\/portfolios$/);
 
   const portfolioName = `Negative difference ${Date.now()}`;
   await page.getByLabel("Portfolio name").fill(portfolioName);
@@ -101,7 +102,7 @@ test("hides a rejected adjustment until the user records a fresh comparison", as
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL(/\/portfolios$/);
+  await expectAppUrl(page, /\/portfolios$/);
 
   const portfolioName = `Stale adjustment ${Date.now()}`;
   await page.getByLabel("Portfolio name").fill(portfolioName);
@@ -140,7 +141,7 @@ test("shows stale-preview errors in English", async ({ page }) => {
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL(/\/portfolios$/);
+  await expectAppUrl(page, /\/portfolios$/);
 
   await page.getByLabel("Portfolio name").fill(`Stale preview ${Date.now()}`);
   await page.getByRole("button", { name: "Create a portfolio" }).click();
@@ -176,7 +177,7 @@ test("reopens a reconciled portfolio with its history and balance", async ({ pag
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL(/\/portfolios$/);
+  await expectAppUrl(page, /\/portfolios$/);
 
   const portfolioPicker = page.getByLabel("Choose a portfolio");
   await expect(portfolioPicker).toBeVisible();
@@ -198,7 +199,7 @@ test("creates a persistent BRL 200 deposit", async ({ page }) => {
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL(/\/portfolios$/);
+  await expectAppUrl(page, /\/portfolios$/);
 
   const portfolioName = "Persistent deposit " + Date.now();
   await page.getByLabel("Portfolio name").fill(portfolioName);
