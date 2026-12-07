@@ -16,6 +16,14 @@ bash scripts/install-git-hooks.sh
 
 Use short-lived branches named `<type>/<lowercase-kebab-case-description>`, such as `feat/csv-import` and `fix/cash-rounding`, for all contributors and tools. Commit subjects follow `type(scope): description`. A GitHub ruleset blocks creation of `codex/*` refs, and GitHub Actions checks branch names and commit subjects on pushes and pull requests. The installer enables pruning of deleted remote refs. GitHub deletes merged PR branches remotely, and the local hooks remove a topic branch after its upstream is gone and its commits are already integrated into `master`. Branches checked out in any worktree are kept until they are no longer in use. Run `bash scripts/cleanup-merged-branches.sh --dry-run` to review existing candidates, then run it without `--dry-run` to clean them up.
 
+For the retroactive cleanup, fetch deleted upstream refs first, review the candidates, then remove them:
+
+~~~sh
+git fetch --prune
+bash scripts/cleanup-merged-branches.sh --dry-run
+bash scripts/cleanup-merged-branches.sh
+~~~
+
 ## Local environment
 
 With Docker and Docker Compose running, copy the local demo configuration and start the services from the project root:
