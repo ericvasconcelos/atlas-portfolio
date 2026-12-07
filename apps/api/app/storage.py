@@ -46,3 +46,11 @@ def put_upload(key: str, data: bytes, content_type: str) -> None:
                 time.sleep(0.5 * (attempt + 1))
     if last_error:
         raise last_error
+
+
+def get_object_bytes(key: str) -> bytes:
+    """Read a private object for an API-authorized download."""
+    s3 = client()
+    bucket = os.getenv("S3_BUCKET", "atlas-files")
+    response = s3.get_object(Bucket=bucket, Key=key)
+    return response["Body"].read()

@@ -124,7 +124,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/portfolios/{portfolio_id}/imports": {
+    "/portfolios/{portfolio_id}/valuations": {
         parameters: {
             query?: never;
             header?: never;
@@ -134,6 +134,182 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
+        put?: never;
+        /** @description Creates or reopens an immutable valuation snapshot from ledger entries effective by valuation_at and market observations known by knowledge_cutoff. Timestamps must include a timezone. */
+        post: operations["createPortfolioValuation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolios/{portfolio_id}/valuations/{valuation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                valuation_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Returns a stored snapshot only when the user can access its portfolio and organization. */
+        get: operations["getPortfolioValuation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/analytics/returns/example": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Returns an isolated, explicitly fictional USD stock example with a reproducible BRL price, FX, fee, and external-flow bridge. It is not a valuation of the caller's portfolio. */
+        get: operations["getSyntheticReturnAttributionExample"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolios/{portfolio_id}/simulations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Accepts one portfolio-scoped hypothetical purchase or sale using a frozen current valuation and idempotent request key. The simulation never changes the ledger or cash. */
+        post: operations["submitPortfolioSimulation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolios/{portfolio_id}/simulations/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Returns authorized status, frozen inputs, and the persisted simulation result. */
+        get: operations["getPortfolioSimulation"];
+        put?: never;
+        /** @description Repeats a completed simulation from its exact persisted manifest and compares the result with the source run. */
+        post: operations["replayPortfolioSimulation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolios/{portfolio_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Creates an asynchronous reproducible JSON report from a completed simulation in the same authorized portfolio. Its period is the frozen valuation instant, not a return interval. */
+        post: operations["createPortfolioReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolios/{portfolio_id}/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Returns the authorized report status and its reproducibility manifest without exposing the private object key. */
+        get: operations["getPortfolioReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolios/{portfolio_id}/reports/{report_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Streams a completed, unexpired JSON artifact only after portfolio and organization authorization and checksum verification. */
+        get: operations["downloadPortfolioReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolios/{portfolio_id}/reports/{report_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Queues a new attempt for a failed report using its exact persisted manifest. Attempt gating prevents stale workers from publishing artifacts. */
+        post: operations["retryPortfolioReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/portfolios/{portfolio_id}/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+            };
+            cookie?: never;
+        };
+        /** @description Lists authorized batch summaries using limit and offset, ordered by created_at DESC then id DESC for stable ties. Import history and stored files are retained until portfolio deletion. */
+        get: operations["listImportBatches"];
         put?: never;
         post: operations["createImportPreview"];
         delete?: never;
@@ -332,6 +508,314 @@ export interface components {
                 unrealized_pnl: string | null;
             }[];
         };
+        CreateValuation: {
+            /**
+             * Format: date-time
+             * @description UTC instant for the market close to value.
+             */
+            valuation_at: string;
+            /**
+             * Format: date-time
+             * @description UTC instant limiting which observation revisions were known.
+             */
+            knowledge_cutoff: string;
+        };
+        ValuationPriceObservation: {
+            /** Format: uuid */
+            id: string;
+            instrument: string;
+            /** @description Decimal string in the instrument's quoted currency. */
+            value: string;
+            currency: string;
+            /** Format: date-time */
+            reference_at: string;
+            /** Format: date-time */
+            known_at: string;
+            version: number;
+            source: string;
+            quality: string;
+        };
+        ValuationFxObservation: {
+            /** Format: uuid */
+            id: string;
+            base_currency: string;
+            quote_currency: string;
+            /** @description Decimal quote-currency units per one base-currency unit. */
+            rate: string;
+            /** Format: date-time */
+            reference_at: string;
+            /** Format: date-time */
+            known_at: string;
+            version: number;
+            source: string;
+            quality: string;
+        };
+        ValuationManifest: {
+            /** @constant */
+            schema_version: "valuation-manifest-v1";
+            /** Format: uuid */
+            portfolio_id: string;
+            /** Format: uuid */
+            organization_id: string;
+            portfolio_version: number;
+            base_currency: string;
+            /** Format: date-time */
+            valuation_at: string;
+            /** Format: date-time */
+            knowledge_cutoff: string;
+            calculation_version: string;
+            /** @constant */
+            calendar: "synthetic-weekdays-no-holidays-v1";
+            cash: string;
+            ledger_entry_ids: string[];
+            price_observations: components["schemas"]["ValuationPriceObservation"][];
+            fx_observations: components["schemas"]["ValuationFxObservation"][];
+            coverage: {
+                [key: string]: ("missing_price" | "stale_price" | "missing_fx" | "stale_fx" | "invalid_price_currency" | "missing_instrument")[];
+            };
+        };
+        ValuationPosition: {
+            instrument: string;
+            quantity: string;
+            currency: string;
+            /** @description Cost basis in the position's native currency. */
+            cost_basis: string;
+            price: string | null;
+            /** Format: uuid */
+            price_observation_id: string | null;
+            price_version: number | null;
+            price_source: string | null;
+            /** Format: date-time */
+            price_reference_at: string | null;
+            market_value_native: string | null;
+            fx_rate: string | null;
+            /** Format: uuid */
+            fx_observation_id: string | null;
+            fx_version: number | null;
+            fx_source: string | null;
+            /** Format: date-time */
+            fx_reference_at: string | null;
+            market_value_base: string | null;
+            issues: ("missing_price" | "stale_price" | "missing_fx" | "stale_fx" | "invalid_price_currency" | "missing_instrument")[];
+        };
+        ValuationRun: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            portfolio_id: string;
+            portfolio_version: number;
+            base_currency: string;
+            /** Format: date-time */
+            valuation_at: string;
+            /** Format: date-time */
+            knowledge_cutoff: string;
+            calculation_version: string;
+            manifest_hash: string;
+            manifest: components["schemas"]["ValuationManifest"];
+            cash: string;
+            position_value: string | null;
+            portfolio_value: string | null;
+            /** @enum {string} */
+            completeness: "complete" | "incomplete";
+            coverage: {
+                [key: string]: ("missing_price" | "stale_price" | "missing_fx" | "stale_fx" | "invalid_price_currency" | "missing_instrument")[];
+            };
+            positions: components["schemas"]["ValuationPosition"][];
+            /** @description True when an identical immutable manifest already had a stored run. */
+            replayed: boolean;
+        };
+        SyntheticObservationInput: {
+            /** Format: uuid */
+            id: string;
+            version: number;
+            /** Format: date-time */
+            reference_at: string;
+            /** Format: date-time */
+            known_at: string;
+            source: string;
+            value: string;
+            currency: string;
+            base_currency?: string | null;
+            quote_currency?: string | null;
+        };
+        SyntheticAttributionExample: {
+            /** @constant */
+            scenario_id: "synthetic-us-stock-return-v1";
+            label: string;
+            base_currency: string;
+            /** @enum {string} */
+            completeness: "complete" | "incomplete";
+            method: string;
+            /** @description Decimal share quantity held constant during the example period. */
+            quantity: string;
+            start_price: components["schemas"]["SyntheticObservationInput"];
+            end_price: components["schemas"]["SyntheticObservationInput"];
+            start_fx: components["schemas"]["SyntheticObservationInput"];
+            end_fx: components["schemas"]["SyntheticObservationInput"];
+            fee_input: {
+                value: string;
+                currency: string;
+                source: string;
+            };
+            income_input: {
+                /** @description Explicit zero for this fictional example; distribution income is not inferred from deposits. */
+                value: string;
+                currency: string;
+                source: string;
+            };
+            flow_input: {
+                value: string;
+                currency: string;
+                /** @enum {string} */
+                timing: "period_end";
+                source: string;
+            };
+            price_effect: string | null;
+            fx_effect: string | null;
+            fee_effect: string;
+            income_effect: string | null;
+            investment_gain: string | null;
+            opening_position_value: string | null;
+            closing_position_value: string | null;
+            external_flow_total: string;
+            portfolio_value_change: string | null;
+            opening_portfolio_value: string | null;
+            closing_portfolio_value: string | null;
+            gaps: string[];
+            sources: {
+                [key: string]: string[];
+            };
+            missing_fx_example: {
+                base_currency: string;
+                /** @enum {string} */
+                completeness: "incomplete";
+                method: string;
+                price_effect: null;
+                fx_effect: null;
+                fee_effect: string;
+                income_effect: string | null;
+                investment_gain: null;
+                opening_position_value: null;
+                closing_position_value: null;
+                external_flow_total: string;
+                portfolio_value_change: null;
+                gaps: string[];
+                sources: {
+                    [key: string]: string[];
+                };
+                /** @constant */
+                missing_observation: "start_fx";
+            };
+        };
+        CreateSimulation: {
+            /** Format: uuid */
+            valuation_id: string;
+            /** @enum {string} */
+            kind: "purchase" | "sale";
+            instrument: string;
+            /** @description Positive decimal string; instrument quantity precision is checked by the worker. */
+            quantity: string;
+            /** @description Explicit nonnegative fee decimal string. No fee schedule is implied. */
+            fees: string;
+        };
+        SimulationJob: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            portfolio_id: string;
+            /** @constant */
+            kind: "simulation";
+            /** @enum {string} */
+            status: "queued" | "processing" | "completed" | "failed" | "expired";
+            attempt_number: number;
+            /** @description Immutable valuation */
+            input_manifest: Record<string, never>;
+            result: components["schemas"]["SimulationResult"] | null;
+            failure_code: string | null;
+            /** Format: uuid */
+            replay_of: string | null;
+            result_matches_replay: boolean | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            /** @description True when the idempotency key resolved to an existing submission. */
+            replayed: boolean;
+        };
+        SimulationResult: {
+            /** @enum {string} */
+            outcome: "accepted" | "rejected" | "incomplete";
+            rule_code: string | null;
+            explanation: string;
+            currency: string;
+            instrument: string;
+            /** @enum {string} */
+            kind: "purchase" | "sale";
+            quantity: string;
+            unit_price: string | null;
+            fees: string;
+            gross_value: string | null;
+            cash_before: string;
+            cash_after: string | null;
+            quantity_before: string;
+            quantity_after: string | null;
+            position_value_before: string | null;
+            position_value_after: string | null;
+            portfolio_value_before: string | null;
+            portfolio_value_after: string | null;
+            concentration_before: {
+                [key: string]: string;
+            };
+            concentration_after: {
+                [key: string]: string;
+            };
+        };
+        CreateReport: {
+            /**
+             * Format: uuid
+             * @description A completed simulation in the same authorized portfolio.
+             */
+            simulation_job_id: string;
+        };
+        ReportJob: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            portfolio_id: string;
+            /** @constant */
+            kind: "report";
+            /** @enum {string} */
+            status: "queued" | "processing" | "completed" | "failed" | "expired";
+            attempt_number: number;
+            /** @description Frozen source simulation */
+            input_manifest: Record<string, never>;
+            result: components["schemas"]["ReportResult"] | null;
+            failure_code: string | null;
+            artifact_sha256: string | null;
+            /**
+             * Format: date-time
+             * @description Null until a retention duration is configured.
+             */
+            expires_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            replayed: boolean;
+        };
+        ReportResult: {
+            manifest_sha256: string;
+            artifact_sha256: string;
+            /** @constant */
+            content_type: "application/json";
+            byte_length: number;
+        };
+        ScenarioReportArtifact: {
+            /** @constant */
+            report_type: "simulation_scenario";
+            manifest: Record<string, never>;
+            manifest_sha256: string;
+        };
         ImportBatch: {
             id: string;
             /** Format: uuid */
@@ -343,16 +827,41 @@ export interface components {
             /** @enum {string} */
             status: "preview" | "queued" | "processing" | "completed" | "partial" | "failed";
             row_count: number;
+            /** @description True only when the current actor uploaded a preview that can still be confirmed. The server rechecks authorization on confirmation. */
+            can_confirm: boolean;
+            /** @description True only when the current actor uploaded a batch that is eligible for recovery. The server rechecks authorization on resume. */
+            can_resume: boolean;
             headers?: string[] | null;
             rows: {
                 id?: string | null;
-                source_line?: number;
+                source_line: number;
                 external_id?: string | null;
-                payload?: Record<string, never>;
-                errors?: string[];
-                status?: string;
+                payload: {
+                    [key: string]: string | null;
+                };
+                errors: string[];
+                status: string;
                 ledger_entry_id?: string | null;
             }[];
+        };
+        /** @description Safe list metadata. Does not contain file hashes, storage keys, filenames, or transaction payloads. */
+        ImportBatchSummary: {
+            id: string;
+            /** Format: uuid */
+            portfolio_id: string;
+            /** @enum {string} */
+            status: "preview" | "queued" | "processing" | "completed" | "partial" | "failed";
+            row_count: number;
+            base_version: number;
+            accepted_count: number;
+            rejected_count: number;
+            pending_count: number;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+            can_confirm: boolean;
+            can_resume: boolean;
         };
         ConfirmImport: {
             file_hash: string;
@@ -404,6 +913,15 @@ export interface components {
         };
         /** @description Request validation failed. */
         InvalidRequest: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["Error"];
+            };
+        };
+        /** @description Required fictional analytics fixtures are unavailable. */
+        ServiceUnavailable: {
             headers: {
                 [name: string]: unknown;
             };
@@ -662,6 +1180,351 @@ export interface operations {
             };
         };
     };
+    createPortfolioValuation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateValuation"];
+            };
+        };
+        responses: {
+            /** @description Existing snapshot for the identical manifest. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuationRun"];
+                };
+            };
+            /** @description New immutable valuation snapshot. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuationRun"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["InvalidRequest"];
+        };
+    };
+    getPortfolioValuation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                valuation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Immutable historical valuation and complete input manifest. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ValuationRun"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getSyntheticReturnAttributionExample: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reproducible synthetic attribution example. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyntheticAttributionExample"];
+                };
+            };
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    submitPortfolioSimulation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSimulation"];
+            };
+        };
+        responses: {
+            /** @description Identical idempotent simulation submission replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationJob"];
+                };
+            };
+            /** @description Simulation accepted for asynchronous processing. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationJob"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["InvalidRequest"];
+        };
+    };
+    getPortfolioSimulation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Simulation job status and result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationJob"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    replayPortfolioSimulation: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Idempotent replay request returned its existing repeat job. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationJob"];
+                };
+            };
+            /** @description Repeat accepted for asynchronous processing with identical frozen inputs. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationJob"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    createPortfolioReport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReport"];
+            };
+        };
+        responses: {
+            /** @description Identical idempotent report request replay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportJob"];
+                };
+            };
+            /** @description Report accepted for asynchronous processing. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportJob"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["InvalidRequest"];
+        };
+    };
+    getPortfolioReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized report job state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportJob"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    downloadPortfolioReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reproducible simulation scenario report. */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioReportArtifact"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            /** @description The report has expired. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            503: components["responses"]["ServiceUnavailable"];
+        };
+    };
+    retryPortfolioReport: {
+        parameters: {
+            query?: never;
+            header: {
+                "X-CSRF-Token": components["parameters"]["CsrfToken"];
+            };
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+                report_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Retry accepted for processing. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportJob"];
+                };
+            };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listImportBatches: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                portfolio_id: components["parameters"]["PortfolioId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Authorized page of safe batch summaries and the portfolio's retention policy. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: components["schemas"]["ImportBatchSummary"][];
+                        limit: number;
+                        offset: number;
+                        total: number;
+                        /** @constant */
+                        retention_policy: "until_portfolio_deletion";
+                    };
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
     createImportPreview: {
         parameters: {
             query?: never;
@@ -684,7 +1547,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Stored file and row review preview. */
+            /** @description Stored file and row review preview with actions permitted to the current actor. */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -708,7 +1571,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Import state and row outcomes. */
+            /** @description Import state, row outcomes, and action permissions for the current actor. The server still authorizes every mutation. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -750,6 +1613,7 @@ export interface operations {
                     };
                 };
             };
+            404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
         };
     };
@@ -780,6 +1644,7 @@ export interface operations {
                     };
                 };
             };
+            404: components["responses"]["NotFound"];
         };
     };
     listReconciliations: {
@@ -869,6 +1734,9 @@ export interface operations {
                 };
                 content?: never;
             };
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["InvalidRequest"];
         };
     };
 }

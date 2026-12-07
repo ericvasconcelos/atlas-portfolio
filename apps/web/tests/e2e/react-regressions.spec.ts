@@ -4,6 +4,14 @@ type MockOptions = {
   holdPortfolioARequest?: number;
   holdImportPreview?: boolean;
   holdFirstImportPoll?: boolean;
+  noPortfolios?: boolean;
+  portfolioListFailureOnce?: boolean;
+  ledgerEntries?: unknown[];
+  holdEntryPost?: boolean;
+  holdReconciliationPost?: boolean;
+  holdAdjustmentPost?: boolean;
+  reconciliationItems?: unknown[];
+  largeDecimal?: boolean;
   holdImportConfirm?: boolean;
   holdImportResume?: boolean;
   failImportResume?: boolean;
@@ -23,7 +31,10 @@ async function installApi(page: Page, options: MockOptions = {}) {
   ];
   const counts = {
     dashboardReads: { "portfolio-a": 0, "portfolio-b": 0 },
+    portfolioReads: 0,
     entryPosts: 0,
+    reconciliationPosts: 0,
+    adjustmentPosts: 0,
     importPosts: 0,
     importPolls: 0,
     confirmPosts: 0,
@@ -32,6 +43,9 @@ async function installApi(page: Page, options: MockOptions = {}) {
   const lateDashboard = createDeferred();
   const lateImportPreview = createDeferred();
   const lateImportPoll = createDeferred();
+  const lateEntryPost = createDeferred();
+  const lateReconciliationPost = createDeferred();
+  const lateAdjustmentPost = createDeferred();
   const lateImportConfirm = createDeferred();
   const lateImportResume = createDeferred();
 
@@ -46,7 +60,12 @@ async function installApi(page: Page, options: MockOptions = {}) {
       return;
     }
     if (pathname === "portfolios" && method === "GET") {
-      await route.fulfill({ json: { items: portfolios } });
+      counts.portfolioReads += 1;
+      if (options.portfolioListFailureOnce && counts.portfolioReads === 1) {
+        await route.fulfill({ status: 503, json: { detail: "upstream failure" } });
+        return;
+      }
+      await route.fulfill({ json: { items: options.noPortfolios ? [] : portfolios } });
       return;
     }
     if (pathname === "assets") {
@@ -64,25 +83,38 @@ async function installApi(page: Page, options: MockOptions = {}) {
         portfolio_id: portfolio.id,
         portfolio,
         currency: portfolio.base_currency,
-        cash: "100.00",
-        portfolio_value: "100.00",
+        cash: options.largeDecimal ? "9007199254740993.25" : "100.00",
+        portfolio_value: options.largeDecimal ? "9007199254740993.25" : "100.00",
         positions: [],
         completeness: "complete",
       } });
       return;
     }
     if (/^portfolios\/portfolio-[ab]\/entries$/.test(pathname) && method === "GET") {
-      await route.fulfill({ json: { items: [] } });
+      await route.fulfill({ json: { items: options.ledgerEntries ?? [] } });
       return;
     }
     if (/^portfolios\/portfolio-[ab]\/entries$/.test(pathname) && method === "POST") {
       counts.entryPosts += 1;
+      if (options.holdEntryPost) await lateEntryPost.promise;
       await new Promise((resolve) => setTimeout(resolve, 200));
       await route.fulfill({ status: 201, json: { id: `entry-${counts.entryPosts}` } });
       return;
     }
+    if (/^portfolios\/portfolio-[ab]\/reconciliations\/reconciliation-[a-z]\/adjustments$/.test(pathname) && method === "POST") {
+      counts.adjustmentPosts += 1;
+      if (options.holdAdjustmentPost) await lateAdjustmentPost.promise;
+      await route.fulfill({ status: 201, json: { id: "entry-adjustment" } });
+      return;
+    }
+    if (/^portfolios\/portfolio-[ab]\/reconciliations$/.test(pathname) && method === "POST") {
+      counts.reconciliationPosts += 1;
+      if (options.holdReconciliationPost) await lateReconciliationPost.promise;
+      await route.fulfill({ status: 201, json: { id: "reconciliation-new" } });
+      return;
+    }
     if (/^portfolios\/portfolio-[ab]\/reconciliations$/.test(pathname)) {
-      await route.fulfill({ json: { items: [] } });
+      await route.fulfill({ json: { items: options.reconciliationItems ?? [] } });
       return;
     }
     if (/^portfolios\/portfolio-[ab]\/imports$/.test(pathname) && method === "POST") {
@@ -92,6 +124,8 @@ async function installApi(page: Page, options: MockOptions = {}) {
         id: "import-1",
         portfolio_id: "portfolio-a",
         status: options.importPreviewStatus ?? "processing",
+        can_confirm: (options.importPreviewStatus ?? "processing") === "preview",
+        can_resume: ["queued", "processing"].includes(options.importPreviewStatus ?? "processing"),
         row_count: 1,
         base_version: 1,
         file_hash: "a".repeat(64),
@@ -118,13 +152,19 @@ async function installApi(page: Page, options: MockOptions = {}) {
       await route.fulfill({ status: 200, json: { id: "import-1", status: "queued" } });
       return;
     }
+    if (/^portfolios\/portfolio-[ab]\/imports$/.test(pathname) && method === "GET") {
+      await route.fulfill({ json: { items: [], limit: 25, offset: 0, total: 0, retention_policy: "until_portfolio_deletion" } });
+      return;
+    }
     if (/^portfolios\/portfolio-[ab]\/imports\/import-1$/.test(pathname)) {
       counts.importPolls += 1;
       if (options.holdFirstImportPoll && counts.importPolls === 1) await lateImportPoll.promise;
       await route.fulfill({ json: {
         id: "import-1",
         portfolio_id: "portfolio-a",
-        status: "processing",
+        status: options.importPreviewStatus ?? "processing",
+        can_confirm: (options.importPreviewStatus ?? "processing") === "preview",
+        can_resume: ["queued", "processing"].includes(options.importPreviewStatus ?? "processing"),
         row_count: 1,
         base_version: 1,
         file_hash: "a".repeat(64),
@@ -142,6 +182,9 @@ async function installApi(page: Page, options: MockOptions = {}) {
     releaseLateDashboard: lateDashboard.resolve,
     releaseLateImportPreview: lateImportPreview.resolve,
     releaseLateImportPoll: lateImportPoll.resolve,
+    releaseLateEntryPost: lateEntryPost.resolve,
+    releaseLateReconciliationPost: lateReconciliationPost.resolve,
+    releaseLateAdjustmentPost: lateAdjustmentPost.resolve,
     releaseLateImportConfirm: lateImportConfirm.resolve,
     releaseLateImportResume: lateImportResume.resolve,
   };
@@ -149,13 +192,24 @@ async function installApi(page: Page, options: MockOptions = {}) {
 
 async function openWorkspace(page: Page, options: MockOptions = {}) {
   const api = await installApi(page, options);
-  await page.goto("/");
+  await page.goto("/portfolios/portfolio-a");
   await expect(page.getByRole("heading", { name: "Portfolio A" })).toBeVisible();
   return api;
 }
 
+async function openActivity(page: Page) {
+  await page.getByRole("link", { name: "Activity", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
+}
+
+async function openImports(page: Page) {
+  await page.getByRole("link", { name: "Imports", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Review a CSV import" })).toBeVisible();
+}
+
 test("creates one ledger entry when the form is submitted twice immediately", async ({ page }) => {
   const { counts } = await openWorkspace(page);
+  await openActivity(page);
   await page.getByLabel("Amount", { exact: true }).fill("25.00");
   await page.getByRole("button", { name: "Save", exact: true }).evaluate((button: HTMLButtonElement) => {
     button.click();
@@ -167,15 +221,100 @@ test("creates one ledger entry when the form is submitted twice immediately", as
   expect(counts.entryPosts).toBe(1);
 });
 
+test("does not announce a delayed entry result after switching portfolios", async ({ page }) => {
+  const { counts, releaseLateEntryPost } = await openWorkspace(page, { holdEntryPost: true });
+  await openActivity(page);
+  await page.getByLabel("Amount", { exact: true }).fill("25.00");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => counts.entryPosts).toBe(1);
+
+  await page.getByLabel("Choose a portfolio").selectOption("portfolio-b");
+  await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
+  releaseLateEntryPost();
+  await page.waitForTimeout(250);
+
+  await expect(page.locator(".success-message")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
+});
+
+test("refreshes the current route after a delayed committed ledger write", async ({ page }) => {
+  const { counts, releaseLateEntryPost } = await openWorkspace(page, { holdEntryPost: true });
+  await openActivity(page);
+  await page.getByLabel("Amount", { exact: true }).fill("25.00");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect.poll(() => counts.entryPosts).toBe(1);
+
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Portfolio A" })).toBeVisible();
+  const readsBeforeCommit = counts.dashboardReads["portfolio-a"];
+  releaseLateEntryPost();
+  await expect.poll(() => counts.dashboardReads["portfolio-a"]).toBeGreaterThan(readsBeforeCommit);
+  await expect(page.locator(".success-message")).toHaveCount(0);
+});
+
+test("does not announce a delayed reconciliation after switching portfolios", async ({ page }) => {
+  const { counts, releaseLateReconciliationPost } = await openWorkspace(page, { holdReconciliationPost: true });
+  await page.getByRole("link", { name: "Reconciliation", exact: true }).click();
+  await page.getByLabel("Statement balance").fill("100");
+  await page.getByRole("button", { name: "Save reconciliation" }).click();
+  await expect.poll(() => counts.reconciliationPosts).toBe(1);
+
+  await page.getByLabel("Choose a portfolio").selectOption("portfolio-b");
+  await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
+  releaseLateReconciliationPost();
+  await page.waitForTimeout(100);
+
+  await expect(page.locator(".success-message")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
+});
+
+test("does not announce a delayed adjustment after switching portfolios", async ({ page }) => {
+  const { counts, releaseLateAdjustmentPost } = await openWorkspace(page, {
+    holdAdjustmentPost: true,
+    reconciliationItems: [{
+      id: "reconciliation-a",
+      as_of: "2026-12-04T12:00:00Z",
+      currency: "BRL",
+      difference: "1.00",
+      tolerance: "0.01",
+      portfolio_version: 1,
+      ledger_balance: "101.00",
+      statement_balance: "100.00",
+      adjustment_entry_id: null,
+    }],
+  });
+  await page.getByRole("link", { name: "Reconciliation", exact: true }).click();
+  await page.getByRole("button", { name: "Record missing fee" }).click();
+  await expect.poll(() => counts.adjustmentPosts).toBe(1);
+
+  await page.getByLabel("Choose a portfolio").selectOption("portfolio-b");
+  await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
+  releaseLateAdjustmentPost();
+  await page.waitForTimeout(100);
+
+  await expect(page.locator(".success-message")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
+});
+
+test("formats large decimal currency strings without binary rounding", async ({ page }) => {
+  await installApi(page, { largeDecimal: true });
+  await page.goto("/portfolios/portfolio-a");
+
+  await expect(page.locator(".metric-grid strong").first()).toContainText("9,007,199,254,740,993.25");
+});
+
 test("keeps the selected portfolio visible when an older request finishes late", async ({ page }) => {
   const { counts, releaseLateDashboard } = await openWorkspace(page, { holdPortfolioARequest: 2 });
   const picker = page.getByLabel("Choose a portfolio");
   await picker.selectOption("portfolio-b");
+  await expect(page).toHaveURL(/\/portfolios\/portfolio-b$/);
   await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
 
   await picker.selectOption("portfolio-a");
+  await expect(page).toHaveURL(/\/portfolios\/portfolio-a$/);
   await expect.poll(() => counts.dashboardReads["portfolio-a"]).toBe(2);
   await picker.selectOption("portfolio-b");
+  await expect(page).toHaveURL(/\/portfolios\/portfolio-b$/);
   await expect.poll(() => counts.dashboardReads["portfolio-b"]).toBe(2);
   await expect(page.getByRole("heading", { name: "Portfolio B" })).toBeVisible();
 
@@ -187,6 +326,7 @@ test("keeps the selected portfolio visible when an older request finishes late",
 test("does not refresh portfolio data for each import status poll", async ({ page }) => {
   const { counts } = await openWorkspace(page);
   const dashboardReads = counts.dashboardReads["portfolio-a"];
+  await openImports(page);
   await page.locator("#csv-file").setInputFiles({
     name: "statement.csv",
     mimeType: "text/csv",
@@ -204,8 +344,103 @@ test("offers only the en-US interface", async ({ page }) => {
   await expect(page.locator("#locale")).toHaveCount(0);
 });
 
+test("shows the create action as the empty portfolio state", async ({ page }) => {
+  await installApi(page, { noPortfolios: true });
+  await page.goto("/portfolios");
+
+  await expect(page.getByRole("heading", { name: "Portfolios", exact: true })).toBeVisible();
+  await expect(page.getByText("Create a portfolio to get started.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Create a portfolio" })).toBeEnabled();
+  await expect(page.getByText("Overview", { exact: true })).toHaveAttribute("aria-disabled", "true");
+});
+
+test("opens the portfolio list and preserves navigation through browser history", async ({ page }) => {
+  await openWorkspace(page);
+
+  await page.getByRole("link", { name: "Activity", exact: true }).click();
+  await expect(page).toHaveURL(/\/portfolios\/portfolio-a\/activity$/);
+  await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeFocused();
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
+
+  await page.getByRole("link", { name: "Portfolios" }).click();
+  await expect(page).toHaveURL(/\/portfolios$/);
+  await expect(page.getByRole("heading", { name: "Your portfolios" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Portfolio A.*BRL/ })).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/portfolios\/portfolio-a\/activity$/);
+  await expect(page.getByRole("link", { name: "Activity", exact: true })).toHaveAttribute("aria-current", "page");
+  await page.goForward();
+  await expect(page).toHaveURL(/\/portfolios$/);
+});
+
+test("shows the complete ledger in chronological activity table", async ({ page }) => {
+  const entries = Array.from({ length: 10 }, (_, index) => {
+    const day = String(index + 1).padStart(2, "0");
+    return {
+      id: `entry-${index + 1}`,
+      sequence: index + 1,
+      kind: index === 8 ? "sale" : "purchase",
+      currency: "BRL",
+      cash_delta: "-10.00",
+      instrument: "ATLS",
+      quantity: "1.00000000",
+      unit_price: "10.00",
+      fees: "0.00",
+      cost_basis: "10.00",
+      realized_pnl: index === 8 ? "6.20" : "0.00",
+      effective_at: `2026-12-${day}T12:00:00Z`,
+      source: index === 8 ? "csv-import" : "manual",
+      external_key: null,
+    };
+  });
+  await installApi(page, { ledgerEntries: entries });
+  await page.goto("/portfolios/portfolio-a/activity");
+
+  await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
+  const activityTable = page.getByRole("table", { name: "All portfolio activity" });
+  await expect(activityTable).toBeVisible();
+  await expect(activityTable.getByRole("row")).toHaveCount(11);
+  await expect(activityTable.getByRole("columnheader")).toHaveText([
+    "Effective date",
+    "Transaction type",
+    "Instrument",
+    "Quantity",
+    "Cash movement",
+    "Fees",
+    "Realized result",
+    "Source",
+  ]);
+  await expect(activityTable.getByRole("row").nth(1)).toContainText("Dec 1, 2026");
+  await expect(activityTable).toContainText("6.20");
+  await expect(activityTable).toContainText("csv-import");
+});
+
+test("does not load or reveal details for an unavailable portfolio URL", async ({ page }) => {
+  const { counts } = await openWorkspace(page);
+  await page.goto("/portfolios/private-portfolio-id");
+
+  await expect(page.getByRole("heading", { name: "This portfolio is unavailable." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Portfolio A", exact: true })).toHaveCount(0);
+  expect(counts.dashboardReads["portfolio-a"]).toBe(1);
+  expect(counts.dashboardReads["portfolio-b"]).toBe(0);
+});
+
+test("retries a failed portfolio list without labeling it inaccessible", async ({ page }) => {
+  const { counts } = await installApi(page, { portfolioListFailureOnce: true });
+  await page.goto("/portfolios/portfolio-a");
+
+  await expect(page.getByText("This portfolio is unavailable.", { exact: true })).toHaveCount(0);
+  await expect(page.locator(".error-message[role='alert']")).toContainText("The service is temporarily unavailable.");
+  await page.getByRole("button", { name: "Retry" }).click();
+  await expect(page.getByRole("heading", { name: "Portfolio A", exact: true })).toBeVisible();
+  expect(counts.portfolioReads).toBe(2);
+});
+
 test("ignores a preview response after switching portfolios", async ({ page }) => {
   const { counts, releaseLateImportPreview } = await openWorkspace(page, { holdImportPreview: true });
+  await openImports(page);
   await page.locator("#csv-file").setInputFiles({
     name: "statement.csv",
     mimeType: "text/csv",
@@ -230,6 +465,7 @@ test("ignores a late confirmation response after switching portfolios", async ({
     holdImportConfirm: true,
     importPreviewStatus: "preview",
   });
+  await openImports(page);
   await page.locator("#csv-file").setInputFiles({
     name: "statement.csv",
     mimeType: "text/csv",
@@ -258,6 +494,7 @@ test("ignores a late resume error after switching portfolios", async ({ page }) 
     failImportResume: true,
     importPreviewStatus: "queued",
   });
+  await openImports(page);
   await page.locator("#csv-file").setInputFiles({
     name: "statement.csv",
     mimeType: "text/csv",
@@ -282,6 +519,7 @@ test("ignores a late resume error after switching portfolios", async ({ page }) 
 
 test("ignores a status poll response after switching portfolios", async ({ page }) => {
   const { counts, releaseLateImportPoll } = await openWorkspace(page, { holdFirstImportPoll: true });
+  await openImports(page);
   await page.locator("#csv-file").setInputFiles({
     name: "statement.csv",
     mimeType: "text/csv",
