@@ -1,10 +1,10 @@
 import os
 
 from app.celery_app import celery
-from app.imports import process_import_batch
-from app.report_cleanup import DEFAULT_BATCH_SIZE, cleanup_expired_report_artifacts
-from app.reports import configured_retention_days
-from app.simulations import process_analytics_job
+from app.modules.imports.service import process_import_batch
+from app.modules.reports.cleanup import DEFAULT_BATCH_SIZE, cleanup_expired_report_artifacts
+from app.modules.reports.service import configured_retention_days
+from app.modules.analytics.jobs import process_analytics_job
 
 
 @celery.task(name="app.tasks.process_import_batch", autoretry_for=(ConnectionError,), retry_backoff=True, max_retries=5)

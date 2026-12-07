@@ -1,59 +1,21 @@
 import hashlib
 import json
 from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP
 
-from fastapi import HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import AuditEvent, IdempotencyRecord, Instrument, LedgerEntry, OutboxEvent, Portfolio, PortfolioGrant, PriceObservation
-from app.security import ActorContext
-
-
-MONEY_QUANTUM = Decimal("0.01")
-
-
-class DomainConflict(Exception):
-    pass
-
-
-def decimal_value(value: str | None, field: str, *, optional: bool = False) -> Decimal | None:
-    if value is None and optional:
-        return None
-    try:
-        parsed = Decimal(value or "")
-    except (InvalidOperation, ValueError):
-        raise HTTPException(status_code=422, detail=f"{field} must be a decimal string")
-    if not parsed.is_finite():
-        raise HTTPException(status_code=422, detail=f"{field} must be finite")
-    return parsed
-
-
-def money(value: Decimal) -> Decimal:
-    return value.quantize(MONEY_QUANTUM, rounding=ROUND_HALF_UP)
+from app.errors import Conflict, InvalidInput
+from app.models import AuditEvent, IdempotencyRecord, Instrument, LedgerEntry, OutboxEvent, Portfolio
+from app.modules.identity import ActorContext
+from app.modules.portfolios.domain import decimal_value, money, position_state, trade_amounts
+from app.modules.portfolios.lifecycle import require_portfolio
 
 
 def request_digest(payload: dict) -> str:
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
     return hashlib.sha256(encoded).hexdigest()
-
-
-def require_portfolio(db: Session, portfolio_id: str, actor: ActorContext, *, lock: bool = False) -> Portfolio:
-    query = select(Portfolio).where(
-        Portfolio.id == portfolio_id,
-        Portfolio.organization_id == actor.organization_id,
-        (Portfolio.owner_user_id == actor.user_id)
-        | select(PortfolioGrant.id)
-        .where(PortfolioGrant.portfolio_id == Portfolio.id, PortfolioGrant.user_id == actor.user_id)
-        .exists(),
-    )
-    if lock:
-        query = query.with_for_update()
-    portfolio = db.scalar(query)
-    if portfolio is None:
-        raise HTTPException(status_code=404, detail="Portfolio not found")
-    return portfolio
 
 
 def ledger_entries(db: Session, portfolio_id: str) -> list[LedgerEntry]:
@@ -62,22 +24,6 @@ def ledger_entries(db: Session, portfolio_id: str) -> list[LedgerEntry]:
 
 def portfolio_cash(db: Session, portfolio_id: str) -> Decimal:
     return db.scalar(select(func.coalesce(func.sum(LedgerEntry.cash_delta), 0)).where(LedgerEntry.portfolio_id == portfolio_id)) or Decimal("0")
-
-
-def position_state(entries: list[LedgerEntry]) -> dict[str, dict[str, Decimal]]:
-    state: dict[str, dict[str, Decimal]] = {}
-    for entry in entries:
-        if not entry.instrument or entry.kind not in ("purchase", "sale"):
-            continue
-        position = state.setdefault(entry.instrument, {"quantity": Decimal("0"), "cost": Decimal("0"), "realized": Decimal("0")})
-        if entry.kind == "purchase":
-            position["quantity"] += entry.quantity or Decimal("0")
-            position["cost"] += entry.cost_basis
-        else:
-            position["quantity"] -= entry.quantity or Decimal("0")
-            position["cost"] -= entry.cost_basis
-            position["realized"] += entry.realized_pnl
-    return {symbol: value for symbol, value in state.items() if value["quantity"] != 0}
 
 
 def apply_entry(
@@ -90,8 +36,9 @@ def apply_entry(
     source: str = "manual",
     external_key: str | None = None,
 ) -> tuple[dict, bool]:
+    """Append within a transaction that already holds the portfolio lock."""
     if not idempotency_key or len(idempotency_key) > 180:
-        raise HTTPException(status_code=422, detail="A valid idempotency key is required")
+        raise InvalidInput("A valid idempotency key is required")
     normalized = dict(payload)
     digest = request_digest(normalized)
     operation = f"portfolio-entry:{portfolio.id}"
@@ -105,13 +52,13 @@ def apply_entry(
     )
     if prior:
         if prior.request_hash != digest:
-            raise DomainConflict("Idempotency key was already used with a different request")
+            raise Conflict("Idempotency key was already used with a different request")
         return prior.response, True
 
     kind = normalized["kind"]
     currency = normalized["currency"]
     if currency != portfolio.base_currency:
-        raise HTTPException(status_code=422, detail="Entry currency must match the portfolio currency")
+        raise InvalidInput("Entry currency must match the portfolio currency")
     effective_at = datetime.fromisoformat(normalized["effective_at"]) if normalized.get("effective_at") else datetime.now(timezone.utc)
     if effective_at.tzinfo is None:
         effective_at = effective_at.replace(tzinfo=timezone.utc)
@@ -121,7 +68,7 @@ def apply_entry(
     unit_price = decimal_value(normalized.get("unit_price"), "unit_price", optional=True)
     fees = decimal_value(normalized.get("fees", "0"), "fees") or Decimal("0")
     if fees < 0:
-        raise HTTPException(status_code=422, detail="fees cannot be negative")
+        raise InvalidInput("fees cannot be negative")
 
     cash_delta = Decimal("0")
     cost_basis = Decimal("0")
@@ -129,46 +76,39 @@ def apply_entry(
     instrument = normalized.get("instrument")
     entries = ledger_entries(db, portfolio.id)
     if entries and effective_at < entries[-1].effective_at:
-        raise HTTPException(status_code=409, detail="Retroactive entries require a reviewed correction")
+        raise Conflict("Retroactive entries require a reviewed correction")
 
     if kind == "deposit":
         if amount is None or amount <= 0:
-            raise HTTPException(status_code=422, detail="Deposit amount must be positive")
+            raise InvalidInput("Deposit amount must be positive")
         cash_delta = money(amount)
     elif kind == "fee":
         if amount is None or amount <= 0:
-            raise HTTPException(status_code=422, detail="Fee amount must be positive")
+            raise InvalidInput("Fee amount must be positive")
         cash_delta = -money(amount)
     elif kind in ("purchase", "sale"):
         if not instrument or quantity is None or unit_price is None or quantity <= 0 or unit_price <= 0:
-            raise HTTPException(status_code=422, detail="Trades require a positive quantity, price, and instrument")
+            raise InvalidInput("Trades require a positive quantity, price, and instrument")
         asset = db.get(Instrument, instrument)
         if asset is None or not asset.active:
-            raise HTTPException(status_code=422, detail="Unknown or inactive instrument")
+            raise InvalidInput("Unknown or inactive instrument")
         if asset.currency != portfolio.base_currency:
-            raise HTTPException(status_code=422, detail="Instrument currency must match the portfolio currency")
+            raise InvalidInput("Instrument currency must match the portfolio currency")
         quantity = quantity.quantize(Decimal("0.00000001"), rounding=ROUND_HALF_UP)
         unit_price = unit_price.quantize(Decimal("0.00000001"), rounding=ROUND_HALF_UP)
         fee_value = money(fees)
         gross = money(quantity * unit_price)
         current_positions = position_state(entries)
         current = current_positions.get(instrument, {"quantity": Decimal("0"), "cost": Decimal("0"), "realized": Decimal("0")})
-        if kind == "purchase":
-            cost_basis = gross + fee_value
-            cash_delta = -cost_basis
-        else:
-            if current["quantity"] < quantity:
-                raise DomainConflict("Sale quantity exceeds the available position")
-            average_cost = current["cost"] / current["quantity"]
-            cost_basis = money(average_cost * quantity)
-            cash_delta = gross - fee_value
-            realized_pnl = cash_delta - cost_basis
+        cash_delta, cost_basis, realized_pnl = trade_amounts(
+            kind, quantity=quantity, gross=gross, fees=fee_value, current=current
+        )
     else:
-        raise HTTPException(status_code=422, detail="Unsupported ledger entry kind")
+        raise InvalidInput("Unsupported ledger entry kind")
 
     cash_after = portfolio_cash(db, portfolio.id) + cash_delta
     if cash_after < 0:
-        raise DomainConflict("Insufficient cash for this entry")
+        raise Conflict("Insufficient cash for this entry")
 
     sequence = (entries[-1].sequence + 1) if entries else 1
     row = LedgerEntry(
@@ -234,15 +174,14 @@ def apply_entry(
     return response, False
 
 
-def latest_prices(db: Session, symbols: list[str]) -> dict[str, PriceObservation]:
-    if not symbols:
-        return {}
-    observations = db.scalars(
-        select(PriceObservation)
-        .where(PriceObservation.instrument.in_(symbols))
-        .order_by(PriceObservation.reference_date.desc(), PriceObservation.version.desc())
-    )
-    result = {}
-    for observation in observations:
-        result.setdefault(observation.instrument, observation)
-    return result
+def record_manual_entry(
+    db: Session,
+    portfolio_id: str,
+    actor: ActorContext,
+    *,
+    payload: dict,
+    idempotency_key: str,
+) -> tuple[dict, bool]:
+    with db.begin():
+        portfolio = require_portfolio(db, portfolio_id, actor, lock=True)
+        return apply_entry(db, portfolio=portfolio, actor=actor, payload=payload, idempotency_key=idempotency_key)

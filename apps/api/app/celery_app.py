@@ -3,7 +3,7 @@ import os
 from celery import Celery
 from celery.schedules import crontab
 
-from app.reports import configured_retention_days
+from app.modules.reports.service import configured_retention_days
 
 
 celery = Celery(

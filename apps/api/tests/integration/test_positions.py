@@ -1,9 +1,12 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from uuid import uuid4
 
+from fastapi.testclient import TestClient
 from sqlalchemy import delete
 
 from app.database import SessionLocal
-from app.models import PriceObservation
+from app.models import DbSession, Membership, Organization, PortfolioGrant, PriceObservation, User
+from app.modules.identity.session import SESSION_COOKIE, token_hash
 from conftest import create_portfolio
 
 
@@ -61,8 +64,66 @@ def test_dashboard_and_positions_share_same_values(identity, auth_headers):
     client = identity["client"]
     client.post(f"/api/v1/portfolios/{portfolio_id}/entries", headers={**auth_headers, "Idempotency-Key": "cash"}, json={"kind": "deposit", "currency": "BRL", "amount": "200"})
     client.post(f"/api/v1/portfolios/{portfolio_id}/entries", headers={**auth_headers, "Idempotency-Key": "buy"}, json={"kind": "purchase", "currency": "BRL", "instrument": "ATLS", "quantity": "10", "unit_price": "10", "fees": "2"})
-    positions = client.get(f"/api/v1/portfolios/{portfolio_id}/positions").json()
-    dashboard = client.get(f"/api/v1/portfolios/{portfolio_id}/dashboard").json()
-    assert positions["cash"] == dashboard["cash"] == "98.00"
-    assert positions["portfolio_value"] == dashboard["portfolio_value"] == "218.00"
-    assert positions["positions"][0]["price"]["freshness"] == "fresh"
+    positions_response = client.get(f"/api/v1/portfolios/{portfolio_id}/positions")
+    dashboard_response = client.get(f"/api/v1/portfolios/{portfolio_id}/dashboard")
+    assert positions_response.status_code == dashboard_response.status_code == 200
+    positions = positions_response.json()
+    dashboard = dashboard_response.json()
+    assert dashboard.pop("portfolio") == client.get(f"/api/v1/portfolios/{portfolio_id}").json()
+    assert positions == dashboard
+    assert positions["cash"] == "98.00"
+    assert positions["portfolio_value"] == "218.00"
+    assert positions["positions"][0]["price"] == {
+        "value": "12.0000000000",
+        "currency": "BRL",
+        "source": "Test fixture v9999",
+        "reference_date": "2026-12-05T21:00:00+00:00",
+        "version": 9999,
+        "quality": "fictional",
+        "freshness": "fresh",
+    }
+
+
+def test_dashboard_and_positions_require_session_organization_and_grant(identity, auth_headers):
+    client = identity["client"]
+    portfolio_id = create_portfolio(client, auth_headers)
+    paths = [f"/api/v1/portfolios/{portfolio_id}/{view}" for view in ("positions", "dashboard")]
+    with TestClient(client.app) as other:
+        for path in paths:
+            response = other.get(path)
+            assert (response.status_code, response.json()) == (401, {"detail": "Authentication required"})
+
+        suffix = uuid4().hex
+        session_token = f"reader-{suffix}"
+        with SessionLocal.begin() as db:
+            outside = Organization(slug=f"positions-{suffix}", name="Other organization")
+            reader = User(oidc_subject=f"positions-{suffix}", email=f"{suffix}@example.test", display_name="Reader")
+            db.add_all([outside, reader])
+            db.flush()
+            membership = Membership(organization_id=outside.id, user_id=reader.id, active=True)
+            db.add(membership)
+            db.add(DbSession(
+                token_hash=token_hash(session_token),
+                user_id=reader.id,
+                expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+            ))
+            db.flush()
+            membership_id, reader_id = membership.id, reader.id
+
+        other.cookies.set(SESSION_COOKIE, session_token)
+        for path in paths:
+            response = other.get(path)
+            assert (response.status_code, response.json()) == (404, {"detail": "Portfolio not found"})
+
+        with SessionLocal.begin() as db:
+            db.get(Membership, membership_id).organization_id = identity["organization_id"]
+        for path in paths:
+            response = other.get(path)
+            assert (response.status_code, response.json()) == (404, {"detail": "Portfolio not found"})
+
+        with SessionLocal.begin() as db:
+            db.add(PortfolioGrant(portfolio_id=portfolio_id, user_id=reader_id, permission="viewer"))
+        for path in paths:
+            response = other.get(path)
+            assert response.status_code == 200
+            assert response.json()["portfolio_id"] == portfolio_id

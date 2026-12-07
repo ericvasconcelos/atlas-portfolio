@@ -1,7 +1,7 @@
 import pytest
 
 from app.celery_app import report_cleanup_beat_schedule
-from app.reports import configured_retention_days
+from app.modules.reports.service import configured_retention_days
 
 
 def test_invalid_retention_days_fail_configuration(monkeypatch):

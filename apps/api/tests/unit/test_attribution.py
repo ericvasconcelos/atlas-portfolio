@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from app.attribution import calculate_attribution
+from app.modules.analytics.attribution import calculate_attribution
 
 
 def test_synthetic_foreign_stock_attribution_is_additive_in_base_currency():

@@ -5,7 +5,7 @@ from conftest import create_portfolio
 
 from app.database import SessionLocal
 from app.models import DbSession, ImportBatch, Membership, Organization, PortfolioGrant, User
-from app.security import token_hash
+from app.modules.identity.session import token_hash
 
 
 CSV_CONTENT = b"""external_id,kind,currency,effective_at,amount,instrument,quantity,unit_price,fees
@@ -70,7 +70,7 @@ def test_preview_becomes_stale_when_portfolio_changes(identity, auth_headers):
 
 
 def test_import_resumes_after_two_rows_without_duplicate_effects(identity, auth_headers):
-    from app.imports import process_import_batch
+    from app.modules.imports.service import process_import_batch
 
     client = identity["client"]
     portfolio_id = create_portfolio(client, auth_headers, "Import recovery")
@@ -275,7 +275,7 @@ def test_import_history_and_batch_details_are_isolated_between_organizations(ide
 
 
 def test_import_history_reopens_preview_completed_and_partial_batches_after_new_session(identity, auth_headers):
-    from app.imports import process_import_batch
+    from app.modules.imports.service import process_import_batch
 
     client = identity["client"]
     portfolio_id = create_portfolio(client, auth_headers, "Import history states")

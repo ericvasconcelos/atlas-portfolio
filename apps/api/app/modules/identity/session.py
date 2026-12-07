@@ -1,15 +1,13 @@
 import hashlib
-import hmac
 import os
 import secrets
-from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
-from fastapi import HTTPException, Request, status
 from sqlalchemy import select
 
 from app.database import SessionLocal
 from app.models import DbSession, Membership, User
+from app.modules.identity import ActorContext
 
 
 SESSION_COOKIE = "atlas_session"
@@ -20,20 +18,7 @@ def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-@dataclass(frozen=True)
-class ActorContext:
-    user_id: str
-    organization_id: str
-    email: str
-    display_name: str
-    role: str
-
-
-def get_current_context(request: Request) -> ActorContext:
-    token = request.cookies.get(SESSION_COOKIE)
-    if not token:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Authentication required")
-
+def lookup_actor(token: str) -> ActorContext | None:
     with SessionLocal() as db:
         row = db.execute(
             select(DbSession, User, Membership)
@@ -48,7 +33,7 @@ def get_current_context(request: Request) -> ActorContext:
             .limit(1)
         ).first()
         if row is None:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Session expired")
+            return None
         _, user, membership = row
         return ActorContext(
             user_id=user.id,
@@ -57,13 +42,6 @@ def get_current_context(request: Request) -> ActorContext:
             display_name=user.display_name,
             role=membership.role,
         )
-
-
-def require_csrf(request: Request) -> None:
-    cookie = request.cookies.get(CSRF_COOKIE)
-    header = request.headers.get("x-csrf-token")
-    if not cookie or not header or not hmac.compare_digest(cookie, header):
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="CSRF validation failed")
 
 
 def new_session(db, user: User) -> tuple[str, str]:

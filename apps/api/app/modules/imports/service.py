@@ -4,13 +4,13 @@ import io
 import json
 from datetime import datetime, timezone
 
-from fastapi import HTTPException
 from sqlalchemy import select
 
 from app.database import SessionLocal
-from app.ledger import DomainConflict, apply_entry, require_portfolio
+from app.errors import Conflict, InvalidInput
+from app.modules.portfolios.ledger import apply_entry
 from app.models import ImportBatch, ImportRow, Membership, Portfolio, User
-from app.security import ActorContext
+from app.modules.identity import ActorContext
 
 
 REQUIRED_COLUMNS = {"external_id", "kind", "currency", "effective_at"}
@@ -30,12 +30,12 @@ def parse_csv(data: bytes, mapping_version: str) -> tuple[str, list[str], list[d
     try:
         source = data.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise HTTPException(status_code=422, detail="CSV file must use UTF-8 encoding")
+        raise InvalidInput("CSV file must use UTF-8 encoding")
     reader = csv.DictReader(io.StringIO(source))
     headers = [str(column or "").strip() for column in (reader.fieldnames or [])]
     if not headers or not REQUIRED_COLUMNS.issubset(set(headers)):
         missing = sorted(REQUIRED_COLUMNS - set(headers))
-        raise HTTPException(status_code=422, detail=f"CSV is missing required columns: {', '.join(missing)}")
+        raise InvalidInput(f"CSV is missing required columns: {', '.join(missing)}")
     mapping_hash = mapping_digest(mapping_version, headers)
     seen_ids: set[str] = set()
     rows: list[dict] = []
@@ -79,7 +79,7 @@ def parse_csv(data: bytes, mapping_version: str) -> tuple[str, list[str], list[d
         }
         rows.append({"source_line": line, "external_id": external_id or None, "payload": payload, "errors": errors})
     if not rows:
-        raise HTTPException(status_code=422, detail="CSV must contain at least one transaction")
+        raise InvalidInput("CSV must contain at least one transaction")
     return mapping_hash, headers, rows
 
 
@@ -122,7 +122,7 @@ def process_import_batch(batch_id: str, *, stop_after: int | None = None) -> dic
                     continue
                 portfolio = db.scalar(select(Portfolio).where(Portfolio.id == batch.portfolio_id).with_for_update())
                 if portfolio is None:
-                    raise DomainConflict("Portfolio no longer exists")
+                    raise Conflict("Portfolio no longer exists")
                 user = db.get(User, batch.actor_id)
                 membership = db.scalar(select(Membership).where(
                     Membership.user_id == batch.actor_id,
@@ -130,7 +130,7 @@ def process_import_batch(batch_id: str, *, stop_after: int | None = None) -> dic
                     Membership.active.is_(True),
                 ))
                 if user is None or membership is None:
-                    raise DomainConflict("Import owner no longer has portfolio access")
+                    raise Conflict("Import owner no longer has portfolio access")
                 actor = ActorContext(user.id, membership.organization_id, user.email, user.display_name, membership.role)
                 key_suffix = row.external_id or row.id
                 response, _ = apply_entry(
@@ -146,8 +146,8 @@ def process_import_batch(batch_id: str, *, stop_after: int | None = None) -> dic
                 row.ledger_entry_id = response["id"]
                 row.processed_at = datetime.now(timezone.utc)
                 processed += 1
-        except (DomainConflict, HTTPException, ValueError) as error:
-            detail = error.detail if isinstance(error, HTTPException) else str(error)
+        except (Conflict, ValueError) as error:
+            detail = str(error)
             with SessionLocal.begin() as db:
                 row = db.get(ImportRow, row_id)
                 if row is not None and row.status == "pending":

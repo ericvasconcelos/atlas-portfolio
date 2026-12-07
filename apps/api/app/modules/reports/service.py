@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import AnalyticsJob, OutboxEvent, Portfolio, new_id
-from app.valuation import utc_isoformat
+from app.formatting import utc_isoformat
 
 
 REPORT_CALCULATION_VERSION = "simulation-scenario-report-v1"

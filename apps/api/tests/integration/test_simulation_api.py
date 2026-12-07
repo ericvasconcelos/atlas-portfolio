@@ -7,7 +7,7 @@ from conftest import create_portfolio
 
 from app.database import SessionLocal
 from app.models import AnalyticsJob, LedgerEntry, Portfolio
-from app.simulations import process_analytics_job
+from app.modules.analytics.jobs import process_analytics_job
 
 
 AS_OF = datetime(2026, 12, 5, 21, 5, tzinfo=timezone.utc)

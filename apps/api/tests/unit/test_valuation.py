@@ -3,11 +3,8 @@ from decimal import Decimal
 
 import pytest
 
-from app.valuation import (
-    business_day_age,
-    calculate_position_value,
-    observation_is_fresh,
-)
+from app.modules.analytics.domain import calculate_position_value
+from app.modules.market.domain import business_day_age, observation_is_fresh
 
 
 def test_weekend_is_excluded_from_synthetic_business_day_age():

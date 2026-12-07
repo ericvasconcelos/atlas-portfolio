@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from app.simulations import calculate_simulation
+from app.modules.simulations.domain import calculate_simulation
 
 
 def simulation_manifest(**overrides):
