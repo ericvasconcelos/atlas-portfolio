@@ -147,7 +147,7 @@ async function installApi(page: Page, options: MockOptions = {}) {
         status: options.importPreviewStatus ?? "processing",
         can_confirm: (options.importPreviewStatus ?? "processing") === "preview",
         can_resume: ["queued", "processing"].includes(options.importPreviewStatus ?? "processing"),
-        row_count: 1,
+        row_count: importId === "import-2" ? 2 : 1,
         base_version: 1,
         file_hash: "a".repeat(64),
         mapping_version: "canonical-csv-v1",
@@ -187,7 +187,7 @@ async function installApi(page: Page, options: MockOptions = {}) {
         status: options.importPreviewStatus ?? "processing",
         can_confirm: (options.importPreviewStatus ?? "processing") === "preview",
         can_resume: ["queued", "processing"].includes(options.importPreviewStatus ?? "processing"),
-        row_count: 1,
+        row_count: importDetailMatch[2] === "import-2" ? 2 : 1,
         base_version: 1,
         file_hash: "a".repeat(64),
         mapping_version: "canonical-csv-v1",
@@ -549,6 +549,7 @@ test("ignores a superseded preview response for the same portfolio", async ({ pa
   await latePreviewResponse;
 
   await expect(page).toHaveURL(/\/imports\/import-2$/);
+  await expect(page.locator(".import-review")).toContainText("2 rows");
 });
 
 test("ignores a late resume error after switching portfolios", async ({ page }) => {
