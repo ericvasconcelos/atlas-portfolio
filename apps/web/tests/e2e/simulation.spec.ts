@@ -82,6 +82,6 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   await page.getByRole("link", { name: "Activity", exact: true }).click();
   const ledgerRows = page.getByRole("table", { name: "All portfolio activity" }).getByRole("row");
   await expect(ledgerRows).toHaveCount(2);
-  await expect(ledgerRows.nth(1)).toContainText("deposit");
-  await expect(ledgerRows.nth(1)).not.toContainText("purchase");
+  await expect(ledgerRows.nth(1)).toContainText("Deposit");
+  await expect(ledgerRows.nth(1)).not.toContainText("Purchase");
 });

@@ -24,7 +24,7 @@ test("reconciles a missing sale fee and keeps both runs", async ({ page }) => {
   await page.getByLabel("Transaction type").selectOption("deposit");
   await page.getByLabel("Amount", { exact: true }).fill("200");
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("table", { name: "All portfolio activity" })).toContainText("deposit");
+  await expect(page.getByRole("table", { name: "All portfolio activity" })).toContainText("Deposit");
 
   await page.getByLabel("Transaction type").selectOption("purchase");
   await page.getByLabel("Instrument").selectOption("ATLS");

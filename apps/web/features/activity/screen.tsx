@@ -2,6 +2,7 @@
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError, localizedError } from "../../shared/api/client";
+import { entryKindLabel } from "../../shared/i18n/labels";
 import { useActivePortfolio } from "../../workspace/active-portfolio";
 import { usePortfolioRead } from "../../workspace/use-portfolio-read";
 import { type CreateEntry, listEntries, recordEntry } from "./api";
@@ -193,7 +194,7 @@ export function ActivityScreen({ portfolioId }: { portfolioId: string }) {
                   {entries.length === 0 && <tr><td colSpan={8}>{copy.noActivity}</td></tr>}
                   {entries.map((entry) => <tr id={`entry-${entry.id}`} key={entry.id} tabIndex={-1}>
                     <td>{dateLabel(entry.effective_at)}</td>
-                    <td>{entry.kind}</td>
+                    <td>{entryKindLabel(entry.kind, copy)}</td>
                     <td>{entry.instrument ?? "—"}</td>
                     <td>{entry.quantity ?? "—"}</td>
                     <td>{moneyLabel(entry.cash_delta, entry.currency)}</td>
