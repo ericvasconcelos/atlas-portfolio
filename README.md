@@ -38,6 +38,8 @@ The demo supports portfolio creation, deposits, purchases, sales, fee adjustment
 
 Compose waits for PostgreSQL, runs Alembic migrations, then starts the API. Local OIDC is provided by Keycloak; SeaweedFS provides S3-compatible file storage for imports and private report artifacts; Redis, an outbox publisher, and a Celery worker process confirmed imports, simulations, and reports. Demo connection values are in [`.env.example`](.env.example). PostgreSQL data uses the `atlas_db` volume, uploaded files use `atlas_files`, and database ports are not published on the host. Keycloak and the S3 endpoint are bound to localhost.
 
+Report artifact retention is currently disabled pending a policy decision. The proposed duration is not active by default; see the [report retention runbook](docs/operations/report-retention.md) for the dry-run, cleanup, and scheduler controls.
+
 To inspect errors, run `docker compose logs --tail=100`. To stop the services and keep database and file data, run `docker compose down`. To restart them, run `docker compose up -d`.
 
 The first migration preserves the original empty revision and adds the initial domain schema. For the API integration suite, run `docker compose -p atlas-test -f compose.test.yaml build test-api` followed by `docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest -q`. For the browser rehearsal, install Chromium with `(cd apps/web && npm exec -- playwright install chromium)`, then run `(cd apps/web && npm run test:e2e)` while the demo stack is running.

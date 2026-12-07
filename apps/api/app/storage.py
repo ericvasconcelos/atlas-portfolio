@@ -54,3 +54,8 @@ def get_object_bytes(key: str) -> bytes:
     bucket = os.getenv("S3_BUCKET", "atlas-files")
     response = s3.get_object(Bucket=bucket, Key=key)
     return response["Body"].read()
+
+
+def delete_object(key: str) -> None:
+    """Delete a private object; S3-compatible deletion is safe to repeat."""
+    client().delete_object(Bucket=os.getenv("S3_BUCKET", "atlas-files"), Key=key)

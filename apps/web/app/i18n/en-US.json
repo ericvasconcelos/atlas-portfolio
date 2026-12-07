@@ -85,6 +85,8 @@
     "reportFailed": "The report could not be prepared.",
     "reportExpired": "This report has expired.",
     "downloadReport": "Download JSON report",
+    "reportDownloading": "Preparing download…",
+    "reportDownloadFailed": "The report could not be downloaded. Try again.",
     "retryReport": "Retry report",
     "regenerateReport": "Generate a new report from the same simulation",
     "openSimulation": "Open a simulation to generate a report",
