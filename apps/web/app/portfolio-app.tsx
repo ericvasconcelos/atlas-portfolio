@@ -1741,6 +1741,7 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
           <form className="stack-form" aria-labelledby="import-heading" onSubmit={createPreview}>
             <label htmlFor="csv-file">{copy.csvFile}</label>
             <input id="csv-file" name="file" type="file" accept=".csv,text/csv" required aria-invalid={csvFileError ? true : undefined} aria-describedby={csvFileError ? "csv-file-error" : undefined} onChange={() => {
+              importPreviewRequest.current += 1;
               setCsvFileError("");
               setError("");
             }} />
