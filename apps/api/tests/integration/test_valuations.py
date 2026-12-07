@@ -238,6 +238,65 @@ def test_missing_price_preserves_cash_and_marks_position_incomplete(identity):
     assert snapshot["positions"][0]["issues"] == ["missing_price"]
 
 
+def test_missing_instrument_preserves_cash_and_marks_position_incomplete(identity):
+    missing_symbol = "MISSING"
+    with SessionLocal.begin() as db:
+        portfolio = Portfolio(
+            organization_id=identity["organization_id"],
+            owner_user_id=identity["user_id"],
+            name="Missing instrument valuation fixture",
+            base_currency="BRL",
+            version=1,
+        )
+        db.add(portfolio)
+        db.flush()
+        db.add_all([
+            LedgerEntry(
+                portfolio_id=portfolio.id,
+                organization_id=identity["organization_id"],
+                actor_id=identity["user_id"],
+                sequence=1,
+                kind="deposit",
+                currency="BRL",
+                cash_delta=Decimal("100.00"),
+                fees=Decimal("0"),
+                cost_basis=Decimal("0"),
+                realized_pnl=Decimal("0"),
+                effective_at=at(2, 12),
+                source="manual",
+            ),
+            LedgerEntry(
+                portfolio_id=portfolio.id,
+                organization_id=identity["organization_id"],
+                actor_id=identity["user_id"],
+                sequence=2,
+                kind="purchase",
+                currency="BRL",
+                cash_delta=Decimal("-30.00"),
+                instrument=missing_symbol,
+                quantity=Decimal("3"),
+                unit_price=Decimal("10.00"),
+                fees=Decimal("0"),
+                cost_basis=Decimal("30.00"),
+                realized_pnl=Decimal("0"),
+                effective_at=at(2, 13),
+                source="manual",
+            ),
+        ])
+        portfolio_id = portfolio.id
+
+    _, _, snapshot = create_snapshot(portfolio_id, identity["user_id"], at(3), at(3, 22))
+
+    assert snapshot["cash"] == "70.00"
+    assert snapshot["completeness"] == "incomplete"
+    assert snapshot["position_value"] is None
+    assert snapshot["portfolio_value"] is None
+    assert snapshot["manifest"]["coverage"] == {missing_symbol: ["missing_instrument"]}
+    assert snapshot["positions"][0]["instrument"] == missing_symbol
+    assert snapshot["positions"][0]["market_value_native"] is None
+    assert snapshot["positions"][0]["issues"] == ["missing_instrument"]
+
+
 def test_demo_seed_keeps_usd_fixture_inactive_and_marks_series_synthetic():
     seed()
 

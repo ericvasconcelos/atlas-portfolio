@@ -20,7 +20,7 @@ from app.models import (
     ValuationPosition,
     ValuationRun,
 )
-from app.modules.analytics.domain import calculate_position_value
+from app.modules.analytics.domain import PositionCalculation, calculate_position_value
 from app.modules.identity import ActorContext
 from app.modules.market.domain import MARKET_CALENDAR
 from app.modules.market.observations import fx_at, price_at
