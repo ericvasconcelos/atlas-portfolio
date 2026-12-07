@@ -1,4 +1,5 @@
 import type { Messages } from "../../shared/i18n/config";
+import { entryKindLabel } from "../../shared/i18n/labels";
 
 type Copy = Messages["app"];
 
@@ -14,17 +15,10 @@ const statuses: Record<string, keyof Copy> = {
   pending: "pendingRows",
 };
 
-const entryKinds: Record<string, keyof Copy> = {
-  deposit: "deposit",
-  purchase: "purchase",
-  sale: "sale",
-  fee: "fee",
-};
-
 export function importStatus(status: string, copy: Copy) {
   return Object.hasOwn(statuses, status) ? copy[statuses[status]] : status;
 }
 
 export function importEntryKind(kind: string, copy: Copy) {
-  return Object.hasOwn(entryKinds, kind) ? copy[entryKinds[kind]] : kind;
+  return entryKindLabel(kind, copy);
 }

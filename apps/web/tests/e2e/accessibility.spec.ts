@@ -9,7 +9,7 @@ function createDeferred() {
   return { promise, release };
 }
 
-async function installApi(page: Page, authenticated = true, options: { holdSession?: boolean; csvValidationFailureOnce?: boolean; reconciliationValidationFailureOnce?: boolean } = {}) {
+async function installApi(page: Page, authenticated = true, options: { holdSession?: boolean; csvValidationFailureOnce?: boolean; reconciliationValidationFailureOnce?: boolean; ledgerEntry?: boolean } = {}) {
   const session = createDeferred();
   let csvPosts = 0;
   let reconciliationPosts = 0;
@@ -58,7 +58,20 @@ async function installApi(page: Page, authenticated = true, options: { holdSessi
       return;
     }
     if (pathname === "portfolios/portfolio-a/entries" && request.method() === "GET") {
-      await route.fulfill({ json: { items: [] } });
+      await route.fulfill({ json: { items: options.ledgerEntry ? [{
+        id: "entry-1",
+        sequence: 1,
+        kind: "deposit",
+        currency: "BRL",
+        cash_delta: "50.00",
+        instrument: null,
+        quantity: null,
+        unit_price: null,
+        fees: "0.00",
+        realized_pnl: "0.00",
+        effective_at: "2026-12-04T12:00:00Z",
+        source: "manual",
+      }] : [] } });
       return;
     }
     if (pathname === "portfolios/portfolio-a/reconciliations" && request.method() === "GET") {
@@ -244,6 +257,19 @@ test("supports the skip link and keyboard traversal across the workspace", async
     await page.keyboard.press("Tab");
     await expect(tabStop).toBeFocused();
   }
+});
+
+test("announces ledger transaction kinds in the selected interface language", async ({ page }) => {
+  await installApi(page, true, { ledgerEntry: true });
+  await page.goto("/portfolios/portfolio-a/activity");
+
+  const englishTable = page.getByRole("table", { name: "All portfolio activity" });
+  await expect(englishTable.getByRole("row").nth(1)).toContainText("Deposit");
+
+  await page.getByLabel("Language", { exact: true }).selectOption("pt-BR");
+  await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR");
+  const portugueseTable = page.getByRole("table", { name: "Toda a atividade da carteira" });
+  await expect(portugueseTable.getByRole("row").nth(1)).toContainText("Depósito");
 });
 
 test("signs out and moves focus to the sign-in heading", async ({ page }) => {
