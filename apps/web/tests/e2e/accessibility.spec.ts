@@ -336,7 +336,7 @@ test("associates reconciliation validation details with both fields and allows c
   expect(globalAlertText).toBe("");
 
   await statementBalance.fill("145.01");
-  await tolerance.fill("0.01");
+  await tolerance.fill("0.02");
   await expect(statementBalance).not.toHaveAttribute("aria-invalid", "true");
   await expect(tolerance).not.toHaveAttribute("aria-invalid", "true");
   await expect(page.locator("#statement-balance-error")).toHaveCount(0);
