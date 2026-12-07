@@ -13,7 +13,8 @@ from app.security import token_hash
 
 
 @pytest.fixture
-def identity():
+def identity(monkeypatch):
+    monkeypatch.setenv("ATLAS_DASHBOARD_AS_OF", "2026-12-07T21:00:00Z")
     suffix = uuid4().hex
     csrf = f"csrf-{suffix}"
     session_token = f"session-{suffix}"

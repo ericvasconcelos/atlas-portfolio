@@ -671,7 +671,7 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
       if (previousPathname === pathname) return;
       window.sessionStorage.setItem(storageKey, pathname);
     } catch {
-      return;
+      // Route focus should not depend on storage being available.
     }
     window.requestAnimationFrame(() => {
       heading.focus({ preventScroll: true });
@@ -1348,7 +1348,7 @@ export default function PortfolioApp({ copy, introduction }: { copy: Copy; intro
                   <td>{moneyLabel(position.average_cost, currency, 8)}</td>
                   <td>{moneyLabel(position.market_value, currency)}</td>
                   <td>{position.price ? `${position.price.source} · ${position.price.reference_date ? dateLabel(position.price.reference_date) : "—"} · v${position.price.version}` : copy.priceUnavailable}</td>
-                  <td>{position.price?.quality ?? copy.priceUnavailable}</td>
+                  <td>{position.price ? `${position.price.quality} · ${position.price.freshness === "stale" ? copy.stalePrice : copy.freshPrice}` : copy.priceUnavailable}</td>
                 </tr>)}
               </tbody>
             </table>

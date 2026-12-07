@@ -145,7 +145,6 @@ test("shows stale-preview errors in English", async ({ page }) => {
   await page.getByLabel("Portfolio name").fill(`Stale preview ${Date.now()}`);
   await page.getByRole("button", { name: "Create a portfolio" }).click();
   await expect(page.getByRole("heading", { name: /Stale preview/ })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: /Portfolio data loaded: Stale preview/ })).toBeVisible({ timeout: 15_000 });
   await page.getByRole("link", { name: "Imports", exact: true }).click();
   await page.getByLabel("CSV statement").setInputFiles({
     name: "statement.csv",

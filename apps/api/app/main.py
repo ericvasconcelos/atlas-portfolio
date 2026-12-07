@@ -59,7 +59,7 @@ from app.security import (
     token_hash,
 )
 from app.storage import get_object_bytes, put_upload
-from app.valuation import create_valuation_snapshot, valuation_snapshot_json
+from app.valuation import create_valuation_snapshot, observation_is_fresh, valuation_snapshot_json
 from app.simulations import (
     SimulationIdempotencyConflict,
     replay_simulation_job,
@@ -144,6 +144,7 @@ def positions_json(db: Session, portfolio: Portfolio) -> dict:
     entries = ledger_entries(db, portfolio.id)
     state = position_state(entries)
     prices = latest_prices(db, list(state))
+    valuation_at = dashboard_valuation_time()
     positions = []
     complete = True
     market_total = Decimal("0")
@@ -162,6 +163,9 @@ def positions_json(db: Session, portfolio: Portfolio) -> dict:
             market_value = money(quantity * price.price)
             unrealized = money(market_value - cost)
             market_total += market_value
+            fresh = price.reference_date <= valuation_at and observation_is_fresh(price.reference_date, valuation_at)
+            if not fresh:
+                complete = False
             price_info = {
                 "value": decimal_string(price.price),
                 "currency": price.currency,
@@ -169,6 +173,7 @@ def positions_json(db: Session, portfolio: Portfolio) -> dict:
                 "reference_date": price.reference_date.isoformat(),
                 "version": price.version,
                 "quality": price.quality,
+                "freshness": "fresh" if fresh else "stale",
             }
         positions.append({
             "instrument": symbol,
@@ -193,6 +198,20 @@ def positions_json(db: Session, portfolio: Portfolio) -> dict:
         "completeness": "complete" if complete else "incomplete",
         "positions": positions,
     }
+
+
+def dashboard_valuation_time() -> datetime:
+    """Use current UTC time, with an optional fixed clock for reproducible demo checks."""
+    configured = os.getenv("ATLAS_DASHBOARD_AS_OF")
+    if not configured:
+        return datetime.now(timezone.utc)
+    try:
+        value = datetime.fromisoformat(configured.replace("Z", "+00:00"))
+    except ValueError as error:
+        raise RuntimeError("ATLAS_DASHBOARD_AS_OF must be an ISO 8601 timestamp") from error
+    if value.tzinfo is None or value.utcoffset() is None:
+        raise RuntimeError("ATLAS_DASHBOARD_AS_OF must include a timezone")
+    return value.astimezone(timezone.utc)
 
 
 @app.get("/health/ready", tags=["health"])

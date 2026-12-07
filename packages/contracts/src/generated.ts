@@ -496,13 +496,15 @@ export interface components {
                 average_cost: string;
                 realized_pnl?: string;
                 price?: {
-                    value?: string;
-                    currency?: string;
-                    source?: string;
+                    value: string;
+                    currency: string;
+                    source: string;
                     /** Format: date-time */
-                    reference_date?: string;
-                    version?: number;
-                    quality?: string;
+                    reference_date: string;
+                    version: number;
+                    quality: string;
+                    /** @enum {string} */
+                    freshness: "fresh" | "stale";
                 } | null;
                 market_value: string | null;
                 unrealized_pnl: string | null;

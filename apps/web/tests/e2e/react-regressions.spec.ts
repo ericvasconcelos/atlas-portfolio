@@ -16,6 +16,7 @@ type MockOptions = {
   holdImportResume?: boolean;
   failImportResume?: boolean;
   importPreviewStatus?: "preview" | "processing" | "queued";
+  stalePrice?: boolean;
 };
 
 function createDeferred() {
@@ -84,9 +85,25 @@ async function installApi(page: Page, options: MockOptions = {}) {
         portfolio,
         currency: portfolio.base_currency,
         cash: options.largeDecimal ? "9007199254740993.25" : "100.00",
-        portfolio_value: options.largeDecimal ? "9007199254740993.25" : "100.00",
-        positions: [],
-        completeness: "complete",
+        portfolio_value: options.stalePrice ? null : options.largeDecimal ? "9007199254740993.25" : "100.00",
+        position_value: options.stalePrice ? null : "0.00",
+        positions: options.stalePrice ? [{
+          instrument: "ATLS",
+          quantity: "2.00000000",
+          average_cost: "10.00000000",
+          market_value: "24.00",
+          unrealized_pnl: "4.00",
+          price: {
+            value: "12.00",
+            currency: "BRL",
+            source: "Atlas synthetic fixture",
+            reference_date: "2000-01-03T21:00:00Z",
+            version: 1,
+            quality: "fictional",
+            freshness: "stale",
+          },
+        }] : [],
+        completeness: options.stalePrice ? "incomplete" : "complete",
       } });
       return;
     }
@@ -301,6 +318,19 @@ test("formats large decimal currency strings without binary rounding", async ({ 
   await page.goto("/portfolios/portfolio-a");
 
   await expect(page.locator(".metric-grid strong").first()).toContainText("9,007,199,254,740,993.25");
+});
+
+test("withholds the overview total and labels a stale quote", async ({ page }) => {
+  await openWorkspace(page, { stalePrice: true });
+
+  await expect(page.getByRole("status").filter({
+    hasText: "Incomplete valuation: one or more prices are missing or stale.",
+  })).toBeVisible();
+  await expect(page.locator(".overview-panel")).toContainText("fictional · Stale");
+  const metrics = page.locator(".overview-panel .metric-grid");
+  await expect(metrics.locator("div").nth(0)).toContainText("—");
+  await expect(metrics.locator("div").nth(1)).toContainText("100.00");
+  await expect(metrics.locator("div").nth(2)).toContainText("—");
 });
 
 test("keeps the selected portfolio visible when an older request finishes late", async ({ page }) => {
