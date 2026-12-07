@@ -346,7 +346,11 @@ test("associates reconciliation validation details with both fields and allows c
     response.request().method() === "POST" && response.url().includes("/portfolios/portfolio-a/reconciliations"),
   );
   await page.getByRole("button", { name: "Save reconciliation" }).click();
-  await successfulSubmission;
+  const successfulResponse = await successfulSubmission;
+  expect(successfulResponse.request().postDataJSON()).toMatchObject({
+    statement_balance: "145.01",
+    tolerance: "0.02",
+  });
   await expect(page.locator("#statement-balance")).toHaveValue("");
 });
 
