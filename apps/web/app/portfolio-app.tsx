@@ -227,12 +227,13 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
     };
   }, [copy, preview, refreshSelected, selectedId]);
 
-  async function runAction(action: () => Promise<void>) {
+  async function runAction(action: () => Promise<void>, isCurrent: () => boolean = () => true) {
     setError("");
     setNotice("");
     try {
       await action();
     } catch (reason) {
+      if (!isCurrent()) return;
       setError(localizedError(reason, copy));
     }
   }
@@ -322,31 +323,40 @@ export default function PortfolioApp({ copy }: { copy: Copy }) {
   }
 
   async function confirmPreview() {
+    const importPreview = preview;
     const portfolioId = selectedPortfolioId.current;
-    if (!preview || !portfolioId || preview.portfolio_id !== portfolioId) return;
+    if (!importPreview || !portfolioId || importPreview.portfolio_id !== portfolioId) return;
     await runAction(async () => {
-      const result = await api<{ id: string; status: string }>(`portfolios/${portfolioId}/imports/${preview.id}/confirm`, {
+      const result = await api<{ id: string; status: string }>(`portfolios/${portfolioId}/imports/${importPreview.id}/confirm`, {
         method: "POST",
         csrf,
         body: {
-          file_hash: preview.file_hash,
-          mapping_version: preview.mapping_version,
-          mapping_hash: preview.mapping_hash,
-          base_version: preview.base_version,
+          file_hash: importPreview.file_hash,
+          mapping_version: importPreview.mapping_version,
+          mapping_hash: importPreview.mapping_hash,
+          base_version: importPreview.base_version,
         },
       });
-      setPreview({ ...preview, status: result.status as ImportBatch["status"] });
+      if (selectedPortfolioId.current !== portfolioId) return;
+      setPreview((current) => current?.id === importPreview.id && current.portfolio_id === portfolioId
+        ? { ...current, status: result.status as ImportBatch["status"] }
+        : current);
       setNotice(copy.success);
-    });
+    }, () => selectedPortfolioId.current === portfolioId);
   }
 
   async function resumePreview() {
+    const importPreview = preview;
     const portfolioId = selectedPortfolioId.current;
-    if (!preview || !portfolioId || preview.portfolio_id !== portfolioId) return;
+    if (!importPreview || !portfolioId || importPreview.portfolio_id !== portfolioId) return;
     await runAction(async () => {
-      await api(`portfolios/${portfolioId}/imports/${preview.id}/resume`, { method: "POST", csrf });
-      setPreview({ ...preview, status: "queued" });
-    });
+      await api(`portfolios/${portfolioId}/imports/${importPreview.id}/resume`, { method: "POST", csrf });
+      if (selectedPortfolioId.current !== portfolioId) return;
+      setPreview((current) => current?.id === importPreview.id && current.portfolio_id === portfolioId
+        ? { ...current, status: "queued" }
+        : current);
+      setNotice(copy.success);
+    }, () => selectedPortfolioId.current === portfolioId);
   }
 
   async function createReconciliation(event: FormEvent<HTMLFormElement>) {
