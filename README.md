@@ -34,9 +34,9 @@ Open [Atlas Portfolio](http://localhost:3000). Sign in with either local Keycloa
 - `atlas-investor` / `atlas-investor-demo` belongs to Atlas Investments.
 - `copper-analyst` / `copper-analyst-demo` belongs to Copper Peak Research.
 
-The demo supports portfolio creation, deposits, purchases, sales, fee adjustments, CSV preview and confirmation, positions, and cash reconciliation. Its fixed fictional prices are dated and versioned. The API reference is at [localhost:8000/docs](http://localhost:8000/docs).
+The demo supports portfolio creation, deposits, purchases, sales, fee adjustments, CSV preview and confirmation, positions, cash reconciliation, valuation snapshots, one-trade simulations, and reproducible JSON reports from completed simulations. Its fixed fictional prices are dated and versioned. The API reference is at [localhost:8000/docs](http://localhost:8000/docs).
 
-Compose waits for PostgreSQL, runs Alembic migrations, then starts the API. Local OIDC is provided by Keycloak; SeaweedFS provides S3-compatible file storage for imports; Redis, an outbox publisher, and a Celery worker process confirmed imports. Demo connection values are in [`.env.example`](.env.example). PostgreSQL data uses the `atlas_db` volume, uploaded files use `atlas_files`, and database ports are not published on the host. Keycloak and the S3 endpoint are bound to localhost.
+Compose waits for PostgreSQL, runs Alembic migrations, then starts the API. Local OIDC is provided by Keycloak; SeaweedFS provides S3-compatible file storage for imports and private report artifacts; Redis, an outbox publisher, and a Celery worker process confirmed imports, simulations, and reports. Demo connection values are in [`.env.example`](.env.example). PostgreSQL data uses the `atlas_db` volume, uploaded files use `atlas_files`, and database ports are not published on the host. Keycloak and the S3 endpoint are bound to localhost.
 
 To inspect errors, run `docker compose logs --tail=100`. To stop the services and keep database and file data, run `docker compose down`. To restart them, run `docker compose up -d`.
 
@@ -52,9 +52,9 @@ The first migration preserves the original empty revision and adds the initial d
 
 1. An investor creates a portfolio, chooses its display currency, and records a deposit. They can enter purchases, sales, and fees manually or import a CSV statement.
 2. In the preview, they check values, identify duplicate or invalid rows, and confirm the batch. The history shows what was imported, what was rejected, and who made each change.
-3. In the dashboard, they track portfolio value, cash, positions, average cost, and results by period. They can inspect allocations by asset, sector, or currency and compare performance with a benchmark. Each value shows its date and any data gaps.
+3. In Overview and Activity, they inspect portfolio value, cash, positions, cost, realized sales, price sources, and data quality. The isolated Returns page demonstrates a fictional price and FX bridge; it does not claim actual returns for the selected portfolio.
 4. At period end, an analyst enters the statement balance and compares it with the portfolio ledger. A BRL 1 difference may reveal a missing fee. The analyst records the correction and can inspect both the original and the latest reconciliation.
-5. Before making a decision, the investor simulates a purchase, sale, or exchange-rate change. The screen shows the resulting fees, balance, and concentration. A generated report records the period, prices, assumptions, and data limitations.
+5. Before making a decision, the investor simulates one purchase or sale with an explicit fee input. The screen shows quantity, fee, cash, value, and concentration before and after without changing the ledger. A report generated from that completed simulation records its frozen inputs, price versions, assumptions, and data gaps; it is not a report of actual portfolio performance.
 
 ## What users can explore
 
@@ -72,11 +72,11 @@ The first migration preserves the original empty revision and adds the initial d
 | “How much exposure do I have to the same company through different paths?” | Show direct exposure and indirect holdings through funds. Include the date of each fund composition and the share of the portfolio with no coverage. |
 | “Which distributions was I entitled to, and which ones reached my account?” | Compare the payment schedule with the eligible quantity on the record date and identify missing or mismatched payments. |
 
-The first recommended improvement is to **explain returns in the portfolio currency immediately after reconciliation**. It builds on the portfolio the user has just reviewed. Other improvements depend on historical series, fund holdings, or corporate actions with known coverage. The public Portfolio Visualizer tool demonstrates comparisons of policies under the same conditions, and the Sharesight report shows each position's contribution. [Portfolio Visualizer](https://www.portfoliovisualizer.com/backtest-portfolio) · [Sharesight](https://help.sharesight.com/uk/contribution-analysis-report/) · [Research and acceptance criteria](README-TECHNICAL.md#comparative-research)
+Broader return attribution, rebalancing, risk measures, and portfolio comparisons remain future work because they require supported historical inputs and additional accounting rules. The public Portfolio Visualizer tool demonstrates comparisons of policies under the same conditions, and the Sharesight report shows each position's contribution. [Portfolio Visualizer](https://www.portfoliovisualizer.com/backtest-portfolio) · [Sharesight](https://help.sharesight.com/uk/contribution-analysis-report/) · [Research and acceptance criteria](README-TECHNICAL.md#comparative-research)
 
 ## First delivery scope
 
-The first demo follows a portfolio from deposit through cash reconciliation, with CSV import, prices, and a positions dashboard. Institution-specific importers, consolidated views, scenarios, and comparative reports are planned for later deliveries. The initial scope covers exchange-traded assets and configured currencies. Other asset classes and corporate actions require their own rules and data sources.
+The local demo follows a portfolio from deposit through cash reconciliation, then supports one frozen-input trade simulation and a reproducible report for that simulation. The nine-step UI roadmap is implemented with the limits recorded in [`plans/atlas-ui-roadmap.md`](plans/atlas-ui-roadmap.md). Institution-specific importers, consolidated views, rebalancing, actual portfolio return reports, and comparisons remain future work. The initial scope covers exchange-traded assets and configured currencies. Other asset classes and corporate actions require their own rules and data sources.
 
 GitHub references, calculation examples, and acceptance criteria for each stage are in the [technical README](README-TECHNICAL.md#github).
 

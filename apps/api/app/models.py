@@ -2,7 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, Numeric, String, UniqueConstraint, func
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Integer, JSON, Numeric, String, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -141,6 +141,53 @@ class OutboxEvent(Base):
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True, index=True)
 
 
+class AnalyticsJob(Base):
+    """Durable state for portfolio-scoped simulation and report work."""
+
+    __tablename__ = "analytics_jobs"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "portfolio_id",
+            "actor_id",
+            "kind",
+            "idempotency_key",
+            name="uq_analytics_job_idempotency",
+        ),
+        CheckConstraint("kind IN ('simulation', 'report')", name="ck_analytics_job_kind"),
+        CheckConstraint(
+            "status IN ('queued', 'processing', 'completed', 'failed', 'expired')",
+            name="ck_analytics_job_status",
+        ),
+        CheckConstraint("attempt_number >= 0", name="ck_analytics_job_attempt_number"),
+        Index("ix_analytics_job_scope_created", "organization_id", "portfolio_id", "created_at"),
+        Index("ix_analytics_job_status_lease", "status", "lease_until"),
+        Index("ix_analytics_job_replay_of", "replay_of"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
+    portfolio_id: Mapped[str] = mapped_column(ForeignKey("portfolios.id", ondelete="CASCADE"), nullable=False)
+    actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    idempotency_key: Mapped[str] = mapped_column(String(180), nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="queued")
+    current_attempt_id: Mapped[str] = mapped_column(String(36), nullable=False, default=new_id)
+    attempt_number: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    input_manifest: Mapped[dict] = mapped_column(JSON, nullable=False)
+    result: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    replay_of: Mapped[str | None] = mapped_column(String(36), nullable=True)
+    result_matches_replay: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    failure_code: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    artifact_key: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    artifact_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
 class Instrument(Base):
     __tablename__ = "instruments"
 
@@ -153,7 +200,11 @@ class Instrument(Base):
 
 class PriceObservation(Base):
     __tablename__ = "price_observations"
-    __table_args__ = (UniqueConstraint("instrument", "reference_date", "version", name="uq_price_revision"),)
+    __table_args__ = (
+        UniqueConstraint("instrument", "reference_date", "version", name="uq_price_revision"),
+        CheckConstraint("price > 0", name="ck_price_observation_positive_price"),
+        CheckConstraint("version > 0", name="ck_price_observation_positive_version"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     instrument: Mapped[str] = mapped_column(ForeignKey("instruments.symbol"), index=True)
@@ -164,6 +215,83 @@ class PriceObservation(Base):
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     quality: Mapped[str] = mapped_column(String(20), nullable=False, default="fictional")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class FxObservation(Base):
+    """Immutable exchange observation; rate is quote units per one base unit."""
+
+    __tablename__ = "fx_observations"
+    __table_args__ = (
+        UniqueConstraint(
+            "base_currency",
+            "quote_currency",
+            "reference_date",
+            "version",
+            name="uq_fx_revision",
+        ),
+        CheckConstraint("rate > 0", name="ck_fx_observation_positive_rate"),
+        CheckConstraint("version > 0", name="ck_fx_observation_positive_version"),
+        CheckConstraint("base_currency <> quote_currency", name="ck_fx_observation_distinct_currencies"),
+        Index("ix_fx_pair_reference", "base_currency", "quote_currency", "reference_date"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    base_currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    quote_currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    rate: Mapped[Decimal] = mapped_column(Numeric(24, 10), nullable=False)
+    source: Mapped[str] = mapped_column(String(80), nullable=False)
+    reference_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    quality: Mapped[str] = mapped_column(String(20), nullable=False, default="fictional")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ValuationRun(Base):
+    __tablename__ = "valuation_runs"
+    __table_args__ = (
+        UniqueConstraint("portfolio_id", "manifest_hash", name="uq_valuation_manifest"),
+        Index("ix_valuation_run_scope_created", "organization_id", "portfolio_id", "created_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    organization_id: Mapped[str] = mapped_column(ForeignKey("organizations.id", ondelete="CASCADE"), index=True)
+    portfolio_id: Mapped[str] = mapped_column(ForeignKey("portfolios.id", ondelete="CASCADE"), index=True)
+    actor_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    portfolio_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    valuation_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    knowledge_cutoff: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    base_currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    calculation_version: Mapped[str] = mapped_column(String(40), nullable=False)
+    completeness: Mapped[str] = mapped_column(String(20), nullable=False)
+    cash: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
+    position_value: Mapped[Decimal | None] = mapped_column(Numeric(24, 8), nullable=True)
+    portfolio_value: Mapped[Decimal | None] = mapped_column(Numeric(24, 8), nullable=True)
+    manifest_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    manifest: Mapped[dict] = mapped_column(JSON, nullable=False)
+    coverage: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class ValuationPosition(Base):
+    __tablename__ = "valuation_positions"
+    __table_args__ = (
+        UniqueConstraint("valuation_run_id", "instrument", name="uq_valuation_run_instrument"),
+        Index("ix_valuation_position_run", "valuation_run_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    valuation_run_id: Mapped[str] = mapped_column(ForeignKey("valuation_runs.id", ondelete="CASCADE"), nullable=False)
+    instrument: Mapped[str] = mapped_column(String(32), nullable=False)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    cost_basis_native: Mapped[Decimal] = mapped_column(Numeric(24, 8), nullable=False)
+    price: Mapped[Decimal | None] = mapped_column(Numeric(24, 10), nullable=True)
+    market_value_native: Mapped[Decimal | None] = mapped_column(Numeric(24, 8), nullable=True)
+    price_observation_id: Mapped[str | None] = mapped_column(ForeignKey("price_observations.id"), nullable=True)
+    fx_rate: Mapped[Decimal | None] = mapped_column(Numeric(24, 10), nullable=True)
+    market_value_base: Mapped[Decimal | None] = mapped_column(Numeric(24, 8), nullable=True)
+    fx_observation_id: Mapped[str | None] = mapped_column(ForeignKey("fx_observations.id"), nullable=True)
+    issues: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
 
 
 class ImportBatch(Base):

@@ -19,6 +19,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
     const responseHeaders = new Headers();
     const contentType = upstream.headers.get("content-type");
     if (contentType) responseHeaders.set("content-type", contentType);
+    for (const key of ["content-disposition", "cache-control"]) {
+      const value = upstream.headers.get(key);
+      if (value) responseHeaders.set(key, value);
+    }
     for (const cookie of upstream.headers.getSetCookie()) responseHeaders.append("set-cookie", cookie);
     return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
   } catch {

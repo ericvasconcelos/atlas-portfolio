@@ -170,9 +170,245 @@ paths:
                     properties:
                       portfolio:
                         $ref: '#/components/schemas/Portfolio'
+  /portfolios/{portfolio_id}/valuations:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+    post:
+      operationId: createPortfolioValuation
+      description: Creates or reopens an immutable valuation snapshot from ledger entries effective by valuation_at and market observations known by knowledge_cutoff. Timestamps must include a timezone.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateValuation'
+      responses:
+        '201':
+          description: New immutable valuation snapshot.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValuationRun' }
+        '200':
+          description: Existing snapshot for the identical manifest.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValuationRun' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/InvalidRequest' }
+  /portfolios/{portfolio_id}/valuations/{valuation_id}:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+      - name: valuation_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getPortfolioValuation
+      description: Returns a stored snapshot only when the user can access its portfolio and organization.
+      responses:
+        '200':
+          description: Immutable historical valuation and complete input manifest.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ValuationRun' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /analytics/returns/example:
+    get:
+      operationId: getSyntheticReturnAttributionExample
+      description: Returns an isolated, explicitly fictional USD stock example with a reproducible BRL price, FX, fee, and external-flow bridge. It is not a valuation of the caller's portfolio.
+      responses:
+        '200':
+          description: Reproducible synthetic attribution example.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SyntheticAttributionExample' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /portfolios/{portfolio_id}/simulations:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+    post:
+      operationId: submitPortfolioSimulation
+      description: Accepts one portfolio-scoped hypothetical purchase or sale using a frozen current valuation and idempotent request key. The simulation never changes the ledger or cash.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateSimulation' }
+      responses:
+        '202':
+          description: Simulation accepted for asynchronous processing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationJob' }
+        '200':
+          description: Identical idempotent simulation submission replay.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationJob' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidRequest' }
+  /portfolios/{portfolio_id}/simulations/{job_id}:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+      - name: job_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getPortfolioSimulation
+      description: Returns authorized status, frozen inputs, and the persisted simulation result.
+      responses:
+        '200':
+          description: Simulation job status and result.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationJob' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      operationId: replayPortfolioSimulation
+      description: Repeats a completed simulation from its exact persisted manifest and compares the result with the source run.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '202':
+          description: Repeat accepted for asynchronous processing with identical frozen inputs.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationJob' }
+        '200':
+          description: Idempotent replay request returned its existing repeat job.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SimulationJob' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /portfolios/{portfolio_id}/reports:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+    post:
+      operationId: createPortfolioReport
+      description: Creates an asynchronous reproducible JSON report from a completed simulation in the same authorized portfolio. Its period is the frozen valuation instant, not a return interval.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateReport' }
+      responses:
+        '202':
+          description: Report accepted for asynchronous processing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportJob' }
+        '200':
+          description: Identical idempotent report request replay.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportJob' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidRequest' }
+  /portfolios/{portfolio_id}/reports/{report_id}:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+      - name: report_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: getPortfolioReport
+      description: Returns the authorized report status and its reproducibility manifest without exposing the private object key.
+      responses:
+        '200':
+          description: Authorized report job state.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportJob' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /portfolios/{portfolio_id}/reports/{report_id}/download:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+      - name: report_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      operationId: downloadPortfolioReport
+      description: Streams a completed, unexpired JSON artifact only after portfolio and organization authorization and checksum verification.
+      responses:
+        '200':
+          description: Reproducible simulation scenario report.
+          headers:
+            Content-Disposition:
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ScenarioReportArtifact' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '410': { description: The report has expired. }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /portfolios/{portfolio_id}/reports/{report_id}/retry:
+    parameters:
+      - $ref: '#/components/parameters/PortfolioId'
+      - name: report_id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      operationId: retryPortfolioReport
+      description: Queues a new attempt for a failed report using its exact persisted manifest. Attempt gating prevents stale workers from publishing artifacts.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      responses:
+        '202':
+          description: Retry accepted for processing.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportJob' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
   /portfolios/{portfolio_id}/imports:
     parameters:
       - $ref: '#/components/parameters/PortfolioId'
+    get:
+      operationId: listImportBatches
+      description: Lists authorized batch summaries using limit and offset, ordered by created_at DESC then id DESC for stable ties. Import history and stored files are retained until portfolio deletion.
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+        - name: offset
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200':
+          description: Authorized page of safe batch summaries and the portfolio's retention policy.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, limit, offset, total, retention_policy]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ImportBatchSummary' }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  total: { type: integer }
+                  retention_policy: { type: string, const: until_portfolio_deletion }
+        '404': { $ref: '#/components/responses/NotFound' }
     post:
       operationId: createImportPreview
       parameters:
@@ -189,7 +425,7 @@ paths:
                 mapping_version: { type: string, default: canonical-csv-v1 }
       responses:
         '201':
-          description: Stored file and row review preview.
+          description: Stored file and row review preview with actions permitted to the current actor.
           content:
             application/json:
               schema:
@@ -206,7 +442,7 @@ paths:
       operationId: getImport
       responses:
         '200':
-          description: Import state and row outcomes.
+          description: Import state, row outcomes, and action permissions for the current actor. The server still authorizes every mutation.
           content:
             application/json:
               schema:
@@ -240,6 +476,7 @@ paths:
                   id: { type: string }
                   status: { type: string, enum: [queued, processing, completed, partial] }
         '409': { $ref: '#/components/responses/Conflict' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /portfolios/{portfolio_id}/imports/{batch_id}/resume:
     parameters:
       - $ref: '#/components/parameters/PortfolioId'
@@ -262,6 +499,7 @@ paths:
                 properties:
                   id: { type: string }
                   status: { type: string, const: queued }
+        '404': { $ref: '#/components/responses/NotFound' }
   /portfolios/{portfolio_id}/reconciliations:
     parameters:
       - $ref: '#/components/parameters/PortfolioId'
@@ -327,6 +565,9 @@ paths:
       responses:
         '201':
           description: Audited fee adjustment linked to the discrepancy.
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/InvalidRequest' }
 components:
   securitySchemes:
     sessionCookie:
@@ -367,6 +608,11 @@ components:
           schema: { $ref: '#/components/schemas/Error' }
     InvalidRequest:
       description: Request validation failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    ServiceUnavailable:
+      description: Required fictional analytics fixtures are unavailable.
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
@@ -466,9 +712,293 @@ components:
                   quality: { type: string }
               market_value: { type: [string, 'null'] }
               unrealized_pnl: { type: [string, 'null'] }
+    CreateValuation:
+      type: object
+      additionalProperties: false
+      required: [valuation_at, knowledge_cutoff]
+      properties:
+        valuation_at: { type: string, format: date-time, description: UTC instant for the market close to value. }
+        knowledge_cutoff: { type: string, format: date-time, description: UTC instant limiting which observation revisions were known. }
+    ValuationPriceObservation:
+      type: object
+      required: [id, instrument, value, currency, reference_at, known_at, version, source, quality]
+      properties:
+        id: { type: string, format: uuid }
+        instrument: { type: string }
+        value: { type: string, description: Decimal string in the instrument's quoted currency. }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        reference_at: { type: string, format: date-time }
+        known_at: { type: string, format: date-time }
+        version: { type: integer }
+        source: { type: string }
+        quality: { type: string }
+    ValuationFxObservation:
+      type: object
+      required: [id, base_currency, quote_currency, rate, reference_at, known_at, version, source, quality]
+      properties:
+        id: { type: string, format: uuid }
+        base_currency: { type: string, pattern: '^[A-Z]{3}$' }
+        quote_currency: { type: string, pattern: '^[A-Z]{3}$' }
+        rate: { type: string, description: Decimal quote-currency units per one base-currency unit. }
+        reference_at: { type: string, format: date-time }
+        known_at: { type: string, format: date-time }
+        version: { type: integer }
+        source: { type: string }
+        quality: { type: string }
+    ValuationManifest:
+      type: object
+      required: [schema_version, portfolio_id, organization_id, portfolio_version, base_currency, valuation_at, knowledge_cutoff, calculation_version, calendar, cash, ledger_entry_ids, price_observations, fx_observations, coverage]
+      properties:
+        schema_version: { type: string, const: valuation-manifest-v1 }
+        portfolio_id: { type: string, format: uuid }
+        organization_id: { type: string, format: uuid }
+        portfolio_version: { type: integer }
+        base_currency: { type: string, pattern: '^[A-Z]{3}$' }
+        valuation_at: { type: string, format: date-time }
+        knowledge_cutoff: { type: string, format: date-time }
+        calculation_version: { type: string }
+        calendar: { type: string, const: synthetic-weekdays-no-holidays-v1 }
+        cash: { type: string }
+        ledger_entry_ids: { type: array, items: { type: string, format: uuid } }
+        price_observations:
+          type: array
+          items: { $ref: '#/components/schemas/ValuationPriceObservation' }
+        fx_observations:
+          type: array
+          items: { $ref: '#/components/schemas/ValuationFxObservation' }
+        coverage:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string, enum: [missing_price, stale_price, missing_fx, stale_fx, invalid_price_currency, missing_instrument] }
+    ValuationPosition:
+      type: object
+      required: [instrument, quantity, currency, cost_basis, price, price_observation_id, price_version, price_source, price_reference_at, market_value_native, fx_rate, fx_observation_id, fx_version, fx_source, fx_reference_at, market_value_base, issues]
+      properties:
+        instrument: { type: string }
+        quantity: { type: string }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        cost_basis: { type: string, description: Cost basis in the position's native currency. }
+        price: { type: [string, 'null'] }
+        price_observation_id: { type: [string, 'null'], format: uuid }
+        price_version: { type: [integer, 'null'] }
+        price_source: { type: [string, 'null'] }
+        price_reference_at: { type: [string, 'null'], format: date-time }
+        market_value_native: { type: [string, 'null'] }
+        fx_rate: { type: [string, 'null'] }
+        fx_observation_id: { type: [string, 'null'], format: uuid }
+        fx_version: { type: [integer, 'null'] }
+        fx_source: { type: [string, 'null'] }
+        fx_reference_at: { type: [string, 'null'], format: date-time }
+        market_value_base: { type: [string, 'null'] }
+        issues:
+          type: array
+          items: { type: string, enum: [missing_price, stale_price, missing_fx, stale_fx, invalid_price_currency, missing_instrument] }
+    ValuationRun:
+      type: object
+      required: [id, portfolio_id, portfolio_version, base_currency, valuation_at, knowledge_cutoff, calculation_version, manifest_hash, manifest, cash, position_value, portfolio_value, completeness, coverage, positions, replayed]
+      properties:
+        id: { type: string, format: uuid }
+        portfolio_id: { type: string, format: uuid }
+        portfolio_version: { type: integer }
+        base_currency: { type: string, pattern: '^[A-Z]{3}$' }
+        valuation_at: { type: string, format: date-time }
+        knowledge_cutoff: { type: string, format: date-time }
+        calculation_version: { type: string }
+        manifest_hash: { type: string, pattern: '^[a-f0-9]{64}$' }
+        manifest: { $ref: '#/components/schemas/ValuationManifest' }
+        cash: { type: string }
+        position_value: { type: [string, 'null'] }
+        portfolio_value: { type: [string, 'null'] }
+        completeness: { type: string, enum: [complete, incomplete] }
+        coverage:
+          type: object
+          additionalProperties:
+            type: array
+            items: { type: string, enum: [missing_price, stale_price, missing_fx, stale_fx, invalid_price_currency, missing_instrument] }
+        positions:
+          type: array
+          items: { $ref: '#/components/schemas/ValuationPosition' }
+        replayed: { type: boolean, description: True when an identical immutable manifest already had a stored run. }
+    SyntheticObservationInput:
+      type: object
+      required: [id, version, reference_at, known_at, source, value, currency]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        reference_at: { type: string, format: date-time }
+        known_at: { type: string, format: date-time }
+        source: { type: string }
+        value: { type: string }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        base_currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+        quote_currency: { type: [string, 'null'], pattern: '^[A-Z]{3}$' }
+    SyntheticAttributionExample:
+      type: object
+      required: [scenario_id, label, base_currency, completeness, method, quantity, start_price, end_price, start_fx, end_fx, fee_input, income_input, flow_input, price_effect, fx_effect, fee_effect, income_effect, investment_gain, opening_position_value, closing_position_value, external_flow_total, portfolio_value_change, opening_portfolio_value, closing_portfolio_value, gaps, sources, missing_fx_example]
+      properties:
+        scenario_id: { type: string, const: synthetic-us-stock-return-v1 }
+        label: { type: string }
+        base_currency: { type: string, pattern: '^[A-Z]{3}$' }
+        completeness: { type: string, enum: [complete, incomplete] }
+        method: { type: string }
+        quantity: { type: string, description: Decimal share quantity held constant during the example period. }
+        start_price: { $ref: '#/components/schemas/SyntheticObservationInput' }
+        end_price: { $ref: '#/components/schemas/SyntheticObservationInput' }
+        start_fx: { $ref: '#/components/schemas/SyntheticObservationInput' }
+        end_fx: { $ref: '#/components/schemas/SyntheticObservationInput' }
+        fee_input:
+          type: object
+          required: [value, currency, source]
+          properties:
+            value: { type: string }
+            currency: { type: string, pattern: '^[A-Z]{3}$' }
+            source: { type: string }
+        income_input:
+          type: object
+          required: [value, currency, source]
+          properties:
+            value: { type: string, description: Explicit zero for this fictional example; distribution income is not inferred from deposits. }
+            currency: { type: string, pattern: '^[A-Z]{3}$' }
+            source: { type: string }
+        flow_input:
+          type: object
+          required: [value, currency, timing, source]
+          properties:
+            value: { type: string }
+            currency: { type: string, pattern: '^[A-Z]{3}$' }
+            timing: { type: string, enum: [period_end] }
+            source: { type: string }
+        price_effect: { type: [string, 'null'] }
+        fx_effect: { type: [string, 'null'] }
+        fee_effect: { type: string }
+        income_effect: { type: [string, 'null'] }
+        investment_gain: { type: [string, 'null'] }
+        opening_position_value: { type: [string, 'null'] }
+        closing_position_value: { type: [string, 'null'] }
+        external_flow_total: { type: string }
+        portfolio_value_change: { type: [string, 'null'] }
+        opening_portfolio_value: { type: [string, 'null'] }
+        closing_portfolio_value: { type: [string, 'null'] }
+        gaps: { type: array, items: { type: string } }
+        sources: { type: object, additionalProperties: { type: array, items: { type: string } } }
+        missing_fx_example:
+          type: object
+          required: [base_currency, completeness, method, price_effect, fx_effect, fee_effect, income_effect, investment_gain, opening_position_value, closing_position_value, external_flow_total, portfolio_value_change, gaps, sources, missing_observation]
+          properties:
+            base_currency: { type: string, pattern: '^[A-Z]{3}$' }
+            completeness: { type: string, enum: [incomplete] }
+            method: { type: string }
+            price_effect: { type: 'null' }
+            fx_effect: { type: 'null' }
+            fee_effect: { type: string }
+            income_effect: { type: [string, 'null'] }
+            investment_gain: { type: 'null' }
+            opening_position_value: { type: 'null' }
+            closing_position_value: { type: 'null' }
+            external_flow_total: { type: string }
+            portfolio_value_change: { type: 'null' }
+            gaps: { type: array, items: { type: string } }
+            sources: { type: object, additionalProperties: { type: array, items: { type: string } } }
+            missing_observation: { type: string, const: start_fx }
+    CreateSimulation:
+      type: object
+      additionalProperties: false
+      required: [valuation_id, kind, instrument, quantity, fees]
+      properties:
+        valuation_id: { type: string, format: uuid }
+        kind: { type: string, enum: [purchase, sale] }
+        instrument: { type: string, pattern: '^[A-Z0-9.-]{1,32}$' }
+        quantity: { type: string, description: Positive decimal string; instrument quantity precision is checked by the worker. }
+        fees: { type: string, description: Explicit nonnegative fee decimal string. No fee schedule is implied. }
+    SimulationJob:
+      type: object
+      required: [id, portfolio_id, kind, status, attempt_number, input_manifest, result, failure_code, replay_of, result_matches_replay, created_at, updated_at, replayed]
+      properties:
+        id: { type: string, format: uuid }
+        portfolio_id: { type: string, format: uuid }
+        kind: { type: string, const: simulation }
+        status: { type: string, enum: [queued, processing, completed, failed, expired] }
+        attempt_number: { type: integer, minimum: 0 }
+        input_manifest: { type: object, description: Immutable valuation, portfolio revision, price, fee, and calculation inputs used by this job. }
+        result:
+          oneOf:
+            - { $ref: '#/components/schemas/SimulationResult' }
+            - { type: 'null' }
+        failure_code: { type: [string, 'null'] }
+        replay_of: { type: [string, 'null'], format: uuid }
+        result_matches_replay: { type: [boolean, 'null'] }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        replayed: { type: boolean, description: True when the idempotency key resolved to an existing submission. }
+    SimulationResult:
+      type: object
+      required: [outcome, rule_code, explanation, currency, instrument, kind, quantity, unit_price, fees, gross_value, cash_before, cash_after, quantity_before, quantity_after, position_value_before, position_value_after, portfolio_value_before, portfolio_value_after, concentration_before, concentration_after]
+      properties:
+        outcome: { type: string, enum: [accepted, rejected, incomplete] }
+        rule_code: { type: [string, 'null'] }
+        explanation: { type: string }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        instrument: { type: string }
+        kind: { type: string, enum: [purchase, sale] }
+        quantity: { type: string }
+        unit_price: { type: [string, 'null'] }
+        fees: { type: string }
+        gross_value: { type: [string, 'null'] }
+        cash_before: { type: string }
+        cash_after: { type: [string, 'null'] }
+        quantity_before: { type: string }
+        quantity_after: { type: [string, 'null'] }
+        position_value_before: { type: [string, 'null'] }
+        position_value_after: { type: [string, 'null'] }
+        portfolio_value_before: { type: [string, 'null'] }
+        portfolio_value_after: { type: [string, 'null'] }
+        concentration_before: { type: object, additionalProperties: { type: string, description: Decimal percentage string; 40.00000000 means 40 percent. } }
+        concentration_after: { type: object, additionalProperties: { type: string, description: Decimal percentage string; 40.00000000 means 40 percent. } }
+    CreateReport:
+      type: object
+      additionalProperties: false
+      required: [simulation_job_id]
+      properties:
+        simulation_job_id: { type: string, format: uuid, description: A completed simulation in the same authorized portfolio. }
+    ReportJob:
+      type: object
+      required: [id, portfolio_id, kind, status, attempt_number, input_manifest, result, failure_code, artifact_sha256, expires_at, created_at, updated_at, replayed]
+      properties:
+        id: { type: string, format: uuid }
+        portfolio_id: { type: string, format: uuid }
+        kind: { type: string, const: report }
+        status: { type: string, enum: [queued, processing, completed, failed, expired] }
+        attempt_number: { type: integer, minimum: 0 }
+        input_manifest: { type: object, description: Frozen source simulation, portfolio revision, period, source observations, calculation version, assumptions, and data gaps. }
+        result:
+          oneOf:
+            - { $ref: '#/components/schemas/ReportResult' }
+            - { type: 'null' }
+        failure_code: { type: [string, 'null'] }
+        artifact_sha256: { type: [string, 'null'], pattern: '^[a-f0-9]{64}$' }
+        expires_at: { type: [string, 'null'], format: date-time, description: Null until a retention duration is configured. }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        replayed: { type: boolean }
+    ReportResult:
+      type: object
+      required: [manifest_sha256, artifact_sha256, content_type, byte_length]
+      properties:
+        manifest_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        artifact_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
+        content_type: { type: string, const: application/json }
+        byte_length: { type: integer, minimum: 0 }
+    ScenarioReportArtifact:
+      type: object
+      required: [report_type, manifest, manifest_sha256]
+      properties:
+        report_type: { type: string, const: simulation_scenario }
+        manifest: { type: object }
+        manifest_sha256: { type: string, pattern: '^[a-f0-9]{64}$' }
     ImportBatch:
       type: object
-      required: [id, portfolio_id, file_hash, mapping_version, mapping_hash, base_version, status, row_count, rows]
+      required: [id, portfolio_id, file_hash, mapping_version, mapping_hash, base_version, status, row_count, can_confirm, can_resume, rows]
       properties:
         id: { type: string }
         portfolio_id: { type: string, format: uuid }
@@ -478,19 +1008,41 @@ components:
         base_version: { type: integer }
         status: { type: string, enum: [preview, queued, processing, completed, partial, failed] }
         row_count: { type: integer }
+        can_confirm: { type: boolean, description: True only when the current actor uploaded a preview that can still be confirmed. The server rechecks authorization on confirmation. }
+        can_resume: { type: boolean, description: True only when the current actor uploaded a batch that is eligible for recovery. The server rechecks authorization on resume. }
         headers: { type: [array, 'null'], items: { type: string } }
         rows:
           type: array
           items:
             type: object
+            required: [source_line, payload, errors, status]
             properties:
               id: { type: [string, 'null'] }
               source_line: { type: integer }
               external_id: { type: [string, 'null'] }
-              payload: { type: object }
+              payload:
+                type: object
+                additionalProperties: { type: [string, 'null'] }
               errors: { type: array, items: { type: string } }
               status: { type: string }
               ledger_entry_id: { type: [string, 'null'] }
+    ImportBatchSummary:
+      type: object
+      description: Safe list metadata. Does not contain file hashes, storage keys, filenames, or transaction payloads.
+      required: [id, portfolio_id, status, row_count, base_version, accepted_count, rejected_count, pending_count, created_at, updated_at, can_confirm, can_resume]
+      properties:
+        id: { type: string }
+        portfolio_id: { type: string, format: uuid }
+        status: { type: string, enum: [preview, queued, processing, completed, partial, failed] }
+        row_count: { type: integer }
+        base_version: { type: integer }
+        accepted_count: { type: integer }
+        rejected_count: { type: integer }
+        pending_count: { type: integer }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+        can_confirm: { type: boolean }
+        can_resume: { type: boolean }
     ConfirmImport:
       type: object
       required: [file_hash, mapping_version, mapping_hash, base_version]

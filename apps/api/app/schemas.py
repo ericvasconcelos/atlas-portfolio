@@ -1,3 +1,6 @@
+from datetime import datetime, timezone
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
@@ -42,6 +45,43 @@ class CreateReconciliationRequest(BaseModel):
         if not isinstance(value, str):
             raise ValueError("Decimal values must be JSON strings")
         return value
+
+
+class CreateValuationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    valuation_at: datetime
+    knowledge_cutoff: datetime
+
+    @field_validator("valuation_at", "knowledge_cutoff")
+    @classmethod
+    def timestamps_require_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("timestamps must include a timezone")
+        return value.astimezone(timezone.utc)
+
+
+class CreateSimulationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    valuation_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
+    kind: Literal["purchase", "sale"]
+    instrument: str = Field(pattern=r"^[A-Z0-9.-]{1,32}$")
+    quantity: str = Field(min_length=1, max_length=40)
+    fees: str = Field(min_length=1, max_length=40)
+
+    @field_validator("quantity", "fees", mode="before")
+    @classmethod
+    def decimal_fields_are_strings(cls, value):
+        if not isinstance(value, str):
+            raise ValueError("Decimal values must be JSON strings")
+        return value
+
+
+class CreateReportRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    simulation_job_id: str = Field(pattern=r"^[0-9a-fA-F-]{36}$")
 
 
 class ConfirmImportRequest(BaseModel):
