@@ -12,6 +12,12 @@ Use [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
 
 Use `feat` for features and `fix` for fixes. Other suitable types include `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, and `style`. For breaking changes, add `!` after the type or scope and explain the change in the body or a `BREAKING CHANGE:` footer. Add a body and footers when context, impact, or references need explanation.
 
+## Branches
+
+Use short-lived branches named `<type>/<lowercase-kebab-case-description>`, such as `feat/csv-import` or `fix/cash-rounding`. Use the commit types above, plus `revert`, for `<type>`. Codex-created branches use the `codex/<lowercase-kebab-case-description>` prefix. The default branch `master` is reserved.
+
+After cloning, install the repository's Git hooks with `bash scripts/install-git-hooks.sh`. The hooks check commit subjects, local branch reference updates, and outgoing pushes. GitHub Actions repeats the branch and commit checks for pushes and pull requests.
+
 ## ECC resources in Codex
 
 The skills in `.agents/skills/` use [ECC 2.2.3, revision `4adeee6`](https://github.com/affaan-m/ECC/tree/4adeee6732a12d1540f49a4d50a38ce8c97f9a53). Agent profiles and workflows with the `ecc-` prefix are local adaptations. The license is in [LICENSE-ECC](LICENSE-ECC).
