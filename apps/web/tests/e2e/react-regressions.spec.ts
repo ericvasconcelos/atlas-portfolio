@@ -552,6 +552,35 @@ test("ignores a superseded preview response for the same portfolio", async ({ pa
   await expect(page.locator(".import-state")).toContainText("2 rows");
 });
 
+test("ignores a preview response after the CSV file changes", async ({ page }) => {
+  const { counts, releaseLateImportPreview } = await openWorkspace(page, {
+    holdImportPreview: true,
+    importPreviewStatus: "preview",
+  });
+  await openImports(page);
+
+  const csvInput = page.locator("#csv-file");
+  const csvFile = (name: string) => ({
+    name,
+    mimeType: "text/csv",
+    buffer: Buffer.from("external_id,kind,currency,effective_at,amount,instrument,quantity,unit_price,fees\n"),
+  });
+  await csvInput.setInputFiles(csvFile("original.csv"));
+  await page.getByRole("button", { name: "Create preview" }).click();
+  await expect.poll(() => counts.importPosts).toBe(1);
+
+  await csvInput.setInputFiles(csvFile("corrected.csv"));
+  const latePreviewResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().includes("/portfolios/portfolio-a/imports"),
+  );
+  releaseLateImportPreview();
+  const response = await latePreviewResponse;
+
+  expect(response.status()).toBe(201);
+  await expect(page).toHaveURL(/\/imports$/);
+  await expect(csvInput).toHaveValue(/corrected\.csv$/);
+});
+
 test("ignores a late resume error after switching portfolios", async ({ page }) => {
   const { counts, releaseLateImportResume } = await openWorkspace(page, {
     holdImportResume: true,
