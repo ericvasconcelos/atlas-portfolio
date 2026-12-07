@@ -7,16 +7,15 @@ from sqlalchemy import func, select
 from conftest import create_portfolio
 
 from app.database import SessionLocal
-from app.ledger import portfolio_cash
+from app.modules.portfolios.ledger import portfolio_cash
 from app.models import AnalyticsJob, LedgerEntry, OutboxEvent, Portfolio, ValuationRun
-from app.simulations import (
+from app.modules.analytics.jobs import process_analytics_job, retry_analytics_job
+from app.modules.simulations.service import (
     SimulationIdempotencyConflict,
-    process_analytics_job,
     replay_simulation_job,
-    retry_analytics_job,
     submit_simulation,
 )
-from app.valuation import create_valuation_snapshot
+from app.modules.analytics.valuation import create_valuation_snapshot
 
 
 def build_portfolio_and_valuation(identity, auth_headers):
@@ -170,7 +169,7 @@ def test_stale_worker_attempt_cannot_finalize_after_attempt_rotation(identity, a
         job_id = job.id
         attempt_id = job.current_attempt_id
 
-    import app.simulations as simulations
+    import app.modules.analytics.jobs as simulations
 
     original_calculate = simulations.calculate_simulation
 

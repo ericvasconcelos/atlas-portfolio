@@ -9,7 +9,7 @@ from sqlalchemy import select
 from app.database import SessionLocal
 from app.main import app
 from app.models import DbSession, Instrument, Membership, Organization, PriceObservation, User
-from app.security import token_hash
+from app.modules.identity.session import token_hash
 
 
 @pytest.fixture

@@ -14,9 +14,9 @@ from conftest import create_portfolio
 
 from app.database import SessionLocal
 from app.models import AnalyticsJob, AuditEvent, DbSession, ImportBatch, Membership, Organization, OutboxEvent, PriceObservation, User
-from app.report_cleanup import cleanup_expired_report_artifacts
-from app.security import token_hash
-from app.simulations import process_analytics_job
+from app.modules.reports.cleanup import cleanup_expired_report_artifacts
+from app.modules.identity.session import token_hash
+from app.modules.analytics.jobs import process_analytics_job
 from app.storage import get_object_bytes, put_upload
 
 
@@ -69,7 +69,7 @@ def _completed_simulation(client, headers, portfolio_id: str) -> dict:
 def test_report_reproduces_frozen_simulation_and_download_is_portfolio_authorized(identity, auth_headers, monkeypatch, report_price_revision_cleanup):
     artifacts: dict[str, bytes] = {}
     monkeypatch.setattr("app.storage.put_upload", lambda key, data, content_type: artifacts.__setitem__(key, data))
-    monkeypatch.setattr("app.main.get_object_bytes", lambda key: artifacts[key])
+    monkeypatch.setattr("app.modules.reports.router.get_object_bytes", lambda key: artifacts[key])
     client = identity["client"]
     portfolio_id = create_portfolio(client, auth_headers, "Report portfolio")
     simulation = _completed_simulation(client, auth_headers, portfolio_id)
@@ -199,7 +199,7 @@ def test_report_reproduces_frozen_simulation_and_download_is_portfolio_authorize
 def test_report_retry_keeps_manifest_and_only_current_attempt_publishes(identity, auth_headers, monkeypatch):
     artifacts: dict[str, bytes] = {}
     monkeypatch.setattr("app.storage.put_upload", lambda key, data, content_type: artifacts.__setitem__(key, data))
-    monkeypatch.setattr("app.main.get_object_bytes", lambda key: artifacts[key])
+    monkeypatch.setattr("app.modules.reports.router.get_object_bytes", lambda key: artifacts[key])
     client = identity["client"]
     portfolio_id = create_portfolio(client, auth_headers, "Retry report portfolio")
     simulation = _completed_simulation(client, auth_headers, portfolio_id)
@@ -252,7 +252,7 @@ def test_report_retry_keeps_manifest_and_only_current_attempt_publishes(identity
 def test_expired_report_has_explicit_status_and_no_download(identity, auth_headers, monkeypatch):
     artifacts: dict[str, bytes] = {}
     monkeypatch.setattr("app.storage.put_upload", lambda key, data, content_type: artifacts.__setitem__(key, data))
-    monkeypatch.setattr("app.main.get_object_bytes", lambda key: artifacts[key])
+    monkeypatch.setattr("app.modules.reports.router.get_object_bytes", lambda key: artifacts[key])
     client = identity["client"]
     portfolio_id = create_portfolio(client, auth_headers, "Expired report portfolio")
     simulation = _completed_simulation(client, auth_headers, portfolio_id)
@@ -318,10 +318,10 @@ def test_legacy_queued_report_does_not_join_policy_after_activation(identity, au
 def test_retention_snapshot_survives_retry_replay_and_exact_utc_boundary(identity, auth_headers, monkeypatch):
     artifacts: dict[str, bytes] = {}
     monkeypatch.setattr("app.storage.put_upload", lambda key, data, content_type: artifacts.__setitem__(key, data))
-    monkeypatch.setattr("app.main.get_object_bytes", lambda key: artifacts[key])
+    monkeypatch.setattr("app.modules.reports.router.get_object_bytes", lambda key: artifacts[key])
     monkeypatch.setenv("REPORT_RETENTION_DAYS", "2")
     finalized_at = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
-    monkeypatch.setattr("app.simulations.utcnow", lambda: finalized_at)
+    monkeypatch.setattr("app.modules.analytics.jobs.utcnow", lambda: finalized_at)
     client = identity["client"]
     portfolio_id = create_portfolio(client, auth_headers, "Enrolled report portfolio")
     simulation = _completed_simulation(client, auth_headers, portfolio_id)
@@ -372,12 +372,12 @@ def test_retention_snapshot_survives_retry_replay_and_exact_utc_boundary(identit
     assert replay.status_code == 200
     assert replay.json()["expires_at"] == expires_at.isoformat()
 
-    monkeypatch.setattr("app.reports.utcnow", lambda: expires_at - timedelta(microseconds=1))
+    monkeypatch.setattr("app.modules.reports.service.utcnow", lambda: expires_at - timedelta(microseconds=1))
     before = client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}")
     assert before.json()["status"] == "completed"
     assert client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/download").status_code == 200
 
-    monkeypatch.setattr("app.reports.utcnow", lambda: expires_at)
+    monkeypatch.setattr("app.modules.reports.service.utcnow", lambda: expires_at)
     at_deadline = client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}")
     assert at_deadline.json()["status"] == "expired"
     assert client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/download").status_code == 410
@@ -390,13 +390,13 @@ def test_retention_snapshot_survives_retry_replay_and_exact_utc_boundary(identit
     assert expired_replay.json()["status"] == "expired"
     assert expired_replay.json()["expires_at"] == expires_at.isoformat()
 
-    monkeypatch.setattr("app.reports.utcnow", lambda: expires_at + timedelta(microseconds=1))
+    monkeypatch.setattr("app.modules.reports.service.utcnow", lambda: expires_at + timedelta(microseconds=1))
     after_deadline = client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/download")
     assert after_deadline.status_code == 410
 
     # Regeneration makes a new artifact from the unchanged frozen simulation manifest.
     regenerated_at = finalized_at + timedelta(days=3)
-    monkeypatch.setattr("app.simulations.utcnow", lambda: regenerated_at)
+    monkeypatch.setattr("app.modules.analytics.jobs.utcnow", lambda: regenerated_at)
     monkeypatch.setenv("REPORT_RETENTION_DAYS", "2")
     regenerated = client.post(
         f"/api/v1/portfolios/{portfolio_id}/reports",
@@ -595,14 +595,14 @@ def test_cleanup_storage_failure_keeps_reference_for_retry(identity, auth_header
         job.expires_at = datetime(2000, 1, 1, tzinfo=timezone.utc)
         artifact_key = job.artifact_key
 
-    monkeypatch.setattr("app.report_cleanup.delete_object", lambda key: (_ for _ in ()).throw(ConnectionError("temporary")))
+    monkeypatch.setattr("app.modules.reports.cleanup.delete_object", lambda key: (_ for _ in ()).throw(ConnectionError("temporary")))
     failed = cleanup_expired_report_artifacts(dry_run=False, portfolio_id=portfolio_id)
     assert failed["failed"] == 1
     with SessionLocal() as db:
         job = db.get(AnalyticsJob, report_id)
         assert job is not None and job.artifact_key == artifact_key
 
-    monkeypatch.setattr("app.report_cleanup.delete_object", lambda key: None)
+    monkeypatch.setattr("app.modules.reports.cleanup.delete_object", lambda key: None)
     retried = cleanup_expired_report_artifacts(dry_run=False, portfolio_id=portfolio_id)
     assert retried["cleared"] == 1
     with SessionLocal() as db:
@@ -615,8 +615,8 @@ def test_download_lock_prevents_cleanup_race(identity, auth_headers, monkeypatch
     read_started = Event()
     finish_read = Event()
     monkeypatch.setattr("app.storage.put_upload", lambda key, data, content_type: artifacts.__setitem__(key, data))
-    monkeypatch.setattr("app.main.get_object_bytes", lambda key: (read_started.set(), finish_read.wait(5), artifacts[key])[2])
-    monkeypatch.setattr("app.report_cleanup.delete_object", lambda key: artifacts.pop(key, None))
+    monkeypatch.setattr("app.modules.reports.router.get_object_bytes", lambda key: (read_started.set(), finish_read.wait(5), artifacts[key])[2])
+    monkeypatch.setattr("app.modules.reports.cleanup.delete_object", lambda key: artifacts.pop(key, None))
     monkeypatch.setenv("REPORT_RETENTION_DAYS", "1")
     client = identity["client"]
     portfolio_id = create_portfolio(client, auth_headers, "Report download race portfolio")

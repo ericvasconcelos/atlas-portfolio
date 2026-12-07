@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from app.database import SessionLocal
 from app.models import FxObservation, Instrument, LedgerEntry, Portfolio, PriceObservation
 from app.seed_demo import seed
-from app.valuation import create_valuation_snapshot, valuation_snapshot_json
+from app.modules.analytics.valuation import create_valuation_snapshot, valuation_snapshot_json
 
 
 def at(day: int, hour: int = 21, minute: int = 0) -> datetime:

@@ -1,6 +1,6 @@
 from decimal import Decimal
 
-from app.ledger import money
+from app.modules.portfolios.domain import money
 
 
 def test_reference_trade_rounding():

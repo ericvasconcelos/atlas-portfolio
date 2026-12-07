@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from app.database import SessionLocal
 from app.models import DbSession, Membership, Organization, User
-from app.security import token_hash
+from app.modules.identity.session import token_hash
 from conftest import create_portfolio
 
 

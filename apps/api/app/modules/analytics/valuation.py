@@ -2,15 +2,16 @@
 
 import hashlib
 import json
-from dataclasses import dataclass
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.ledger import money, position_state
+from app.errors import InvalidInput, NotFound
+from app.formatting import as_utc, decimal_string, utc_isoformat
 from app.models import (
+    AuditEvent,
     FxObservation,
     Instrument,
     LedgerEntry,
@@ -19,160 +20,21 @@ from app.models import (
     ValuationPosition,
     ValuationRun,
 )
+from app.modules.analytics.domain import calculate_position_value
+from app.modules.identity import ActorContext
+from app.modules.market.domain import MARKET_CALENDAR
+from app.modules.market.observations import fx_at, price_at
+from app.modules.portfolios.domain import money, position_state
+from app.modules.portfolios.lifecycle import require_portfolio
+from app.modules.portfolios.presentation import money_string
 
 
 CALCULATION_VERSION = "valuation-v1"
-MARKET_CALENDAR = "synthetic-weekdays-no-holidays-v1"
-MAX_FRESHNESS_BUSINESS_DAYS = 2
-
-
-def decimal_string(value: Decimal | None) -> str | None:
-    return format(value, "f") if value is not None else None
-
-
-def money_string(value: Decimal | None) -> str | None:
-    return format(money(value), "f") if value is not None else None
-
-
-def utc_isoformat(value: datetime) -> str:
-    if value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError("Valuation timestamps must include a timezone")
-    return value.astimezone(timezone.utc).isoformat()
-
-
-def _utc(value: datetime) -> datetime:
-    if value.tzinfo is None or value.utcoffset() is None:
-        raise ValueError("Valuation timestamps must include a timezone")
-    return value.astimezone(timezone.utc)
-
-
-def business_day_age(reference_at: datetime, valuation_at: datetime) -> int:
-    """Count synthetic weekdays after the reference date through valuation date."""
-    reference_day = _utc(reference_at).date()
-    valuation_day = _utc(valuation_at).date()
-    if valuation_day < reference_day:
-        raise ValueError("Reference time cannot be later than valuation time")
-
-    age = 0
-    current = date.fromordinal(reference_day.toordinal() + 1)
-    while current <= valuation_day:
-        if current.weekday() < 5:
-            age += 1
-        current = date.fromordinal(current.toordinal() + 1)
-    return age
-
-
-def observation_is_fresh(reference_at: datetime, valuation_at: datetime) -> bool:
-    return business_day_age(reference_at, valuation_at) <= MAX_FRESHNESS_BUSINESS_DAYS
-
-
-@dataclass(frozen=True)
-class PositionCalculation:
-    market_value_native: Decimal | None
-    fx_rate: Decimal | None
-    market_value_base: Decimal | None
-    issues: tuple[str, ...]
-
-
-def calculate_position_value(
-    *,
-    quantity: Decimal,
-    currency: str,
-    base_currency: str,
-    valuation_at: datetime,
-    price: Decimal | None,
-    price_reference_at: datetime | None,
-    fx_rate: Decimal | None,
-    fx_reference_at: datetime | None = None,
-) -> PositionCalculation:
-    """Calculate native/base values while preserving explicit incomplete states.
-
-    FX rates use quote units per one base unit. To convert a USD position into
-    BRL, use the USD/BRL rate (BRL per USD).
-    """
-    if quantity <= 0:
-        raise ValueError("Position quantity must be positive")
-    if price is not None and price <= 0:
-        raise ValueError("Price must be positive")
-    if fx_rate is not None and fx_rate <= 0:
-        raise ValueError("FX rate must be positive")
-
-    issues: list[str] = []
-    if price is None or price_reference_at is None:
-        return PositionCalculation(None, None, None, ("missing_price",))
-
-    native_value = money(quantity * price)
-    if not observation_is_fresh(price_reference_at, valuation_at):
-        issues.append("stale_price")
-
-    if currency == base_currency:
-        used_fx_rate = None
-        base_value = native_value
-    elif fx_rate is None:
-        used_fx_rate = None
-        base_value = None
-        issues.append("missing_fx")
-    else:
-        used_fx_rate = fx_rate
-        base_value = money(native_value * fx_rate)
-        if fx_reference_at is None:
-            issues.append("missing_fx")
-            base_value = None
-        elif not observation_is_fresh(fx_reference_at, valuation_at):
-            issues.append("stale_fx")
-            base_value = None
-
-    return PositionCalculation(
-        market_value_native=native_value,
-        fx_rate=used_fx_rate,
-        market_value_base=base_value,
-        issues=tuple(issues),
-    )
 
 
 def _manifest_hash(manifest: dict) -> str:
     canonical = json.dumps(manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
-
-
-def _price_observation(
-    db: Session,
-    *,
-    instrument: str,
-    valuation_at: datetime,
-    knowledge_cutoff: datetime,
-) -> PriceObservation | None:
-    return db.scalar(
-        select(PriceObservation)
-        .where(
-            PriceObservation.instrument == instrument,
-            PriceObservation.reference_date <= valuation_at,
-            PriceObservation.created_at <= knowledge_cutoff,
-        )
-        .order_by(PriceObservation.reference_date.desc(), PriceObservation.version.desc())
-        .limit(1)
-    )
-
-
-def _fx_observation(
-    db: Session,
-    *,
-    base_currency: str,
-    quote_currency: str,
-    valuation_at: datetime,
-    knowledge_cutoff: datetime,
-) -> FxObservation | None:
-    return db.scalar(
-        select(FxObservation)
-        .where(
-            FxObservation.base_currency == base_currency,
-            FxObservation.quote_currency == quote_currency,
-            FxObservation.reference_date <= valuation_at,
-            FxObservation.created_at <= knowledge_cutoff,
-        )
-        .order_by(FxObservation.reference_date.desc(), FxObservation.version.desc())
-        .limit(1)
-    )
 
 
 def _observation_manifest(observation: PriceObservation | FxObservation | None) -> dict | None:
@@ -219,8 +81,8 @@ def create_valuation_snapshot(
     constraint is a backstop; callers that omit the lock may receive an
     IntegrityError if concurrent requests create the same manifest.
     """
-    valuation_at_utc = _utc(valuation_at)
-    knowledge_cutoff_utc = _utc(knowledge_cutoff)
+    valuation_at_utc = as_utc(valuation_at)
+    knowledge_cutoff_utc = as_utc(knowledge_cutoff)
     if valuation_at_utc > knowledge_cutoff_utc:
         raise ValueError("valuation_at cannot be later than knowledge_cutoff")
     if knowledge_cutoff_utc > datetime.now(timezone.utc):
@@ -265,7 +127,7 @@ def create_valuation_snapshot(
             })
             continue
 
-        price_observation = _price_observation(
+        price_observation = price_at(
             db,
             instrument=symbol,
             valuation_at=valuation_at_utc,
@@ -281,7 +143,7 @@ def create_valuation_snapshot(
 
         fx_observation = None
         if instrument.currency != portfolio.base_currency and price_observation is not None:
-            fx_observation = _fx_observation(
+            fx_observation = fx_at(
                 db,
                 base_currency=instrument.currency,
                 quote_currency=portfolio.base_currency,
@@ -455,3 +317,49 @@ def _observation_value(db: Session, observation_id: str | None, attribute: str, 
     if attribute == "reference_date":
         return utc_isoformat(value)
     return value
+
+
+def create_snapshot_for_portfolio(
+    db: Session,
+    portfolio_id: str,
+    actor: ActorContext,
+    *,
+    valuation_at: datetime,
+    knowledge_cutoff: datetime,
+) -> tuple[dict, bool]:
+    with db.begin():
+        portfolio = require_portfolio(db, portfolio_id, actor, lock=True)
+        if valuation_at > knowledge_cutoff:
+            raise InvalidInput("valuation_at cannot be later than knowledge_cutoff")
+        run, replayed = create_valuation_snapshot(
+            db,
+            portfolio=portfolio,
+            actor_id=actor.user_id,
+            valuation_at=valuation_at,
+            knowledge_cutoff=knowledge_cutoff,
+        )
+        db.add(AuditEvent(
+            organization_id=actor.organization_id,
+            actor_id=actor.user_id,
+            portfolio_id=portfolio.id,
+            action="valuation.snapshot_created" if not replayed else "valuation.snapshot_reopened",
+            resource_id=run.id,
+            details={"manifest_hash": run.manifest_hash, "portfolio_version": run.portfolio_version},
+        ))
+        response = valuation_snapshot_json(db, run)
+        response["replayed"] = replayed
+    return response, replayed
+
+
+def read_snapshot(db: Session, portfolio_id: str, valuation_id: str, actor: ActorContext) -> dict:
+    portfolio = require_portfolio(db, portfolio_id, actor)
+    run = db.scalar(select(ValuationRun).where(
+        ValuationRun.id == valuation_id,
+        ValuationRun.portfolio_id == portfolio.id,
+        ValuationRun.organization_id == actor.organization_id,
+    ))
+    if run is None:
+        raise NotFound("Valuation snapshot not found")
+    response = valuation_snapshot_json(db, run)
+    response["replayed"] = False
+    return response

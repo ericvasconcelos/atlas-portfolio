@@ -5,7 +5,7 @@ from conftest import create_portfolio
 
 from app.database import SessionLocal
 from app.models import AuditEvent, DbSession, Membership, Organization, User, ValuationRun
-from app.security import token_hash
+from app.modules.identity.session import token_hash
 from sqlalchemy import select
 
 

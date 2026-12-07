@@ -3,8 +3,8 @@
 import argparse
 import os
 
-from app.report_cleanup import DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE, cleanup_expired_report_artifacts
-from app.reports import configured_retention_days
+from app.modules.reports.cleanup import DEFAULT_BATCH_SIZE, MAX_BATCH_SIZE, cleanup_expired_report_artifacts
+from app.modules.reports.service import configured_retention_days
 
 
 def main() -> None:
