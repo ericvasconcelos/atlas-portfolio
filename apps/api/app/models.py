@@ -160,9 +160,14 @@ class AnalyticsJob(Base):
             name="ck_analytics_job_status",
         ),
         CheckConstraint("attempt_number >= 0", name="ck_analytics_job_attempt_number"),
+        CheckConstraint(
+            "retention_days IS NULL OR retention_days > 0",
+            name="ck_analytics_job_positive_retention_days",
+        ),
         Index("ix_analytics_job_scope_created", "organization_id", "portfolio_id", "created_at"),
         Index("ix_analytics_job_status_lease", "status", "lease_until"),
         Index("ix_analytics_job_replay_of", "replay_of"),
+        Index("ix_analytics_report_expiration", "kind", "status", "expires_at", "retention_days"),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
@@ -183,6 +188,7 @@ class AnalyticsJob(Base):
     failure_code: Mapped[str | None] = mapped_column(String(80), nullable=True)
     artifact_key: Mapped[str | None] = mapped_column(String(300), nullable=True)
     artifact_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    retention_days: Mapped[int | None] = mapped_column(Integer, nullable=True)
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)

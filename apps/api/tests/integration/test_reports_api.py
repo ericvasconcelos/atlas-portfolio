@@ -1,18 +1,23 @@
 import hashlib
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+from threading import Event
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import delete
 from sqlalchemy import select
+from botocore.exceptions import ClientError
 
 from conftest import create_portfolio
 
 from app.database import SessionLocal
-from app.models import AnalyticsJob, AuditEvent, DbSession, Membership, Organization, OutboxEvent, PriceObservation, User
+from app.models import AnalyticsJob, AuditEvent, DbSession, ImportBatch, Membership, Organization, OutboxEvent, PriceObservation, User
+from app.report_cleanup import cleanup_expired_report_artifacts
 from app.security import token_hash
 from app.simulations import process_analytics_job
+from app.storage import get_object_bytes, put_upload
 
 
 AS_OF = datetime(2026, 12, 5, 21, 5, tzinfo=timezone.utc)
@@ -222,6 +227,7 @@ def test_report_retry_keeps_manifest_and_only_current_attempt_publishes(identity
     )
     assert retried.status_code == 202, retried.text
     assert retried.json()["input_manifest"] == original_manifest
+    assert process_analytics_job(report_id, failed_attempt)["status"] == "not_claimed"
     assert retried.json()["status"] == "queued"
     with SessionLocal() as db:
         job = db.get(AnalyticsJob, report_id)
@@ -271,3 +277,376 @@ def test_expired_report_has_explicit_status_and_no_download(identity, auth_heade
     assert status_response.json()["status"] == "expired"
     download = client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/download")
     assert download.status_code == 410
+
+
+def test_legacy_queued_report_does_not_join_policy_after_activation(identity, auth_headers, monkeypatch):
+    artifacts: dict[str, bytes] = {}
+    monkeypatch.setattr("app.storage.put_upload", lambda key, data, content_type: artifacts.__setitem__(key, data))
+    monkeypatch.delenv("REPORT_RETENTION_DAYS", raising=False)
+    client = identity["client"]
+    portfolio_id = create_portfolio(client, auth_headers, "Legacy report portfolio")
+    simulation = _completed_simulation(client, auth_headers, portfolio_id)
+    submitted = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports",
+        headers={**auth_headers, "Idempotency-Key": "legacy-report-policy"},
+        json={"simulation_job_id": simulation["id"]},
+    )
+    assert submitted.status_code == 202, submitted.text
+    report_id = submitted.json()["id"]
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None and job.retention_days is None
+        attempt_id = job.current_attempt_id
+
+    # Activating the setting after submission must not retroactively enroll a legacy job.
+    monkeypatch.setenv("REPORT_RETENTION_DAYS", "30")
+    assert process_analytics_job(report_id, attempt_id)["status"] == "completed"
+    ready = client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}")
+    assert ready.status_code == 200
+    assert ready.json()["expires_at"] is None
+
+    replay = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports",
+        headers={**auth_headers, "Idempotency-Key": "legacy-report-policy"},
+        json={"simulation_job_id": simulation["id"]},
+    )
+    assert replay.status_code == 200
+    assert replay.json()["id"] == report_id
+    assert replay.json()["expires_at"] is None
+
+
+def test_retention_snapshot_survives_retry_replay_and_exact_utc_boundary(identity, auth_headers, monkeypatch):
+    artifacts: dict[str, bytes] = {}
+    monkeypatch.setattr("app.storage.put_upload", lambda key, data, content_type: artifacts.__setitem__(key, data))
+    monkeypatch.setattr("app.main.get_object_bytes", lambda key: artifacts[key])
+    monkeypatch.setenv("REPORT_RETENTION_DAYS", "2")
+    finalized_at = datetime(2026, 12, 7, 12, 0, tzinfo=timezone.utc)
+    monkeypatch.setattr("app.simulations.utcnow", lambda: finalized_at)
+    client = identity["client"]
+    portfolio_id = create_portfolio(client, auth_headers, "Enrolled report portfolio")
+    simulation = _completed_simulation(client, auth_headers, portfolio_id)
+    submitted = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports",
+        headers={**auth_headers, "Idempotency-Key": "enrolled-report-policy"},
+        json={"simulation_job_id": simulation["id"]},
+    )
+    assert submitted.status_code == 202, submitted.text
+    report_id = submitted.json()["id"]
+    original_manifest = submitted.json()["input_manifest"]
+    with SessionLocal.begin() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None
+        assert job.retention_days == 2
+        job.status = "failed"
+        job.failure_code = "report_processing_error"
+        failed_attempt = job.current_attempt_id
+
+    monkeypatch.setenv("REPORT_RETENTION_DAYS", "30")
+    retried = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/retry",
+        headers=auth_headers,
+    )
+    assert retried.status_code == 202, retried.text
+    assert retried.json()["input_manifest"] == original_manifest
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None
+        attempt_id = job.current_attempt_id
+    assert attempt_id != failed_attempt
+    assert process_analytics_job(report_id, attempt_id)["status"] == "completed"
+
+    expires_at = finalized_at + timedelta(days=2)
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None
+        assert job.retention_days == 2
+        assert job.expires_at == expires_at
+        artifact_key = job.artifact_key
+    assert artifact_key is not None
+
+    replay = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports",
+        headers={**auth_headers, "Idempotency-Key": "enrolled-report-policy"},
+        json={"simulation_job_id": simulation["id"]},
+    )
+    assert replay.status_code == 200
+    assert replay.json()["expires_at"] == expires_at.isoformat()
+
+    monkeypatch.setattr("app.reports.utcnow", lambda: expires_at - timedelta(microseconds=1))
+    before = client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}")
+    assert before.json()["status"] == "completed"
+    assert client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/download").status_code == 200
+
+    monkeypatch.setattr("app.reports.utcnow", lambda: expires_at)
+    at_deadline = client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}")
+    assert at_deadline.json()["status"] == "expired"
+    assert client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/download").status_code == 410
+    expired_replay = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports",
+        headers={**auth_headers, "Idempotency-Key": "enrolled-report-policy"},
+        json={"simulation_job_id": simulation["id"]},
+    )
+    assert expired_replay.status_code == 200
+    assert expired_replay.json()["status"] == "expired"
+    assert expired_replay.json()["expires_at"] == expires_at.isoformat()
+
+    monkeypatch.setattr("app.reports.utcnow", lambda: expires_at + timedelta(microseconds=1))
+    after_deadline = client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/download")
+    assert after_deadline.status_code == 410
+
+    # Regeneration makes a new artifact from the unchanged frozen simulation manifest.
+    regenerated_at = finalized_at + timedelta(days=3)
+    monkeypatch.setattr("app.simulations.utcnow", lambda: regenerated_at)
+    monkeypatch.setenv("REPORT_RETENTION_DAYS", "2")
+    regenerated = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports",
+        headers={**auth_headers, "Idempotency-Key": "enrolled-report-regenerated"},
+        json={"simulation_job_id": simulation["id"]},
+    )
+    assert regenerated.status_code == 202
+    assert regenerated.json()["id"] != report_id
+    assert regenerated.json()["input_manifest"] == original_manifest
+    regenerated_id = regenerated.json()["id"]
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, regenerated_id)
+        assert job is not None
+        regenerated_attempt = job.current_attempt_id
+    assert process_analytics_job(regenerated_id, regenerated_attempt)["status"] == "completed"
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, regenerated_id)
+        assert job is not None
+        assert job.expires_at == regenerated_at + timedelta(days=2)
+        regenerated_key = job.artifact_key
+    assert regenerated_key is not None
+    assert artifacts[regenerated_key] == artifacts[artifact_key]
+
+
+def test_expired_report_cleanup_dry_run_and_isolated_storage(identity, auth_headers, monkeypatch):
+    monkeypatch.setenv("REPORT_RETENTION_DAYS", "1")
+    client = identity["client"]
+    portfolio_id = create_portfolio(client, auth_headers, "Cleanup report portfolio")
+    simulation = _completed_simulation(client, auth_headers, portfolio_id)
+    submitted = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports",
+        headers={**auth_headers, "Idempotency-Key": "cleanup-report-policy"},
+        json={"simulation_job_id": simulation["id"]},
+    )
+    assert submitted.status_code == 202, submitted.text
+    report_id = submitted.json()["id"]
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None
+        attempt_id = job.current_attempt_id
+    assert process_analytics_job(report_id, attempt_id)["status"] == "completed"
+    with SessionLocal.begin() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None and job.artifact_key is not None
+        job.expires_at = datetime(2000, 1, 1, tzinfo=timezone.utc)
+        artifact_key = job.artifact_key
+        frozen_manifest = job.input_manifest
+        frozen_checksum = job.artifact_sha256
+        frozen_result = job.result
+    assert artifact_key is not None
+    missing_object_report_id = str(uuid4())
+    missing_object_key = f"reports/{identity['organization_id']}/{portfolio_id}/already-absent.json"
+    original_bytes = get_object_bytes(artifact_key)
+    csv_key = f"{identity['organization_id']}/{portfolio_id}/retention-fixture/retention-fixture.csv"
+    csv_bytes = b"symbol,quantity\nATLS,1\n"
+    put_upload(csv_key, csv_bytes, "text/csv")
+
+    # Additional expired records prove legacy reports and non-report jobs are excluded.
+    with SessionLocal.begin() as db:
+        original = db.get(AnalyticsJob, report_id)
+        assert original is not None
+        db.add_all([
+            AnalyticsJob(
+                id=missing_object_report_id,
+                organization_id=original.organization_id,
+                portfolio_id=original.portfolio_id,
+                actor_id=original.actor_id,
+                kind="report",
+                idempotency_key="cleanup-already-absent-object",
+                request_hash="d" * 64,
+                status="completed",
+                current_attempt_id=str(uuid4()),
+                attempt_number=1,
+                input_manifest=frozen_manifest,
+                result=frozen_result,
+                artifact_key=missing_object_key,
+                artifact_sha256=frozen_checksum,
+                retention_days=1,
+                expires_at=datetime(2000, 1, 1, tzinfo=timezone.utc),
+            ),
+            AnalyticsJob(
+                organization_id=original.organization_id,
+                portfolio_id=original.portfolio_id,
+                actor_id=original.actor_id,
+                kind="report",
+                idempotency_key="cleanup-legacy-excluded",
+                request_hash="a" * 64,
+                status="completed",
+                current_attempt_id=str(uuid4()),
+                attempt_number=1,
+                input_manifest=frozen_manifest,
+                result=frozen_result,
+                artifact_key="legacy-keep.json",
+                artifact_sha256=frozen_checksum,
+                retention_days=None,
+                expires_at=datetime(2000, 1, 1, tzinfo=timezone.utc),
+            ),
+            AnalyticsJob(
+                organization_id=original.organization_id,
+                portfolio_id=original.portfolio_id,
+                actor_id=original.actor_id,
+                kind="simulation",
+                idempotency_key="cleanup-simulation-excluded",
+                request_hash="b" * 64,
+                status="completed",
+                current_attempt_id=str(uuid4()),
+                attempt_number=1,
+                input_manifest=frozen_manifest,
+                result=frozen_result,
+                artifact_key="simulation-keep.json",
+                artifact_sha256=frozen_checksum,
+                retention_days=1,
+                expires_at=datetime(2000, 1, 1, tzinfo=timezone.utc),
+            ),
+            AnalyticsJob(
+                organization_id=original.organization_id,
+                portfolio_id=original.portfolio_id,
+                actor_id=original.actor_id,
+                kind="report",
+                idempotency_key="cleanup-active-excluded",
+                request_hash="c" * 64,
+                status="completed",
+                current_attempt_id=str(uuid4()),
+                attempt_number=1,
+                input_manifest=frozen_manifest,
+                result=frozen_result,
+                artifact_key=f"reports/{original.organization_id}/{original.portfolio_id}/active.json",
+                artifact_sha256=frozen_checksum,
+                retention_days=1,
+                expires_at=datetime(2099, 1, 1, tzinfo=timezone.utc),
+            ),
+        ])
+
+    active_key = f"reports/{identity['organization_id']}/{portfolio_id}/active.json"
+    put_upload(active_key, b"active report", "application/json")
+    with pytest.raises(ClientError):
+        get_object_bytes(missing_object_key)
+
+    dry_run = cleanup_expired_report_artifacts(dry_run=True, batch_size=10, portfolio_id=portfolio_id)
+    assert dry_run == {"candidates": 2, "cleared": 0, "skipped": 0, "failed": 0}
+    assert get_object_bytes(artifact_key) == original_bytes
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None and job.artifact_key == artifact_key
+
+    result = cleanup_expired_report_artifacts(dry_run=False, batch_size=10, portfolio_id=portfolio_id)
+    assert result == {"candidates": 2, "cleared": 2, "skipped": 0, "failed": 0}
+    with pytest.raises(ClientError):
+        get_object_bytes(artifact_key)
+    with pytest.raises(ClientError):
+        get_object_bytes(missing_object_key)
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None
+        assert job.artifact_key is None
+        assert job.input_manifest == frozen_manifest
+        assert job.artifact_sha256 == frozen_checksum
+        assert job.result == frozen_result
+    assert client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}").json()["status"] == "expired"
+    assert client.get(f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/download").status_code == 410
+    assert cleanup_expired_report_artifacts(dry_run=False, batch_size=10, portfolio_id=portfolio_id)["candidates"] == 0
+    with SessionLocal() as db:
+        retained = list(db.scalars(select(AnalyticsJob).where(
+            AnalyticsJob.portfolio_id == portfolio_id,
+            AnalyticsJob.id != report_id,
+        )))
+        assert {
+            "legacy-keep.json",
+            "simulation-keep.json",
+            active_key,
+        }.issubset({job.artifact_key for job in retained})
+    assert get_object_bytes(active_key) == b"active report"
+    assert get_object_bytes(csv_key) == csv_bytes
+
+
+def test_cleanup_storage_failure_keeps_reference_for_retry(identity, auth_headers, monkeypatch):
+    client = identity["client"]
+    portfolio_id = create_portfolio(client, auth_headers, "Cleanup retry portfolio")
+    simulation = _completed_simulation(client, auth_headers, portfolio_id)
+    monkeypatch.setenv("REPORT_RETENTION_DAYS", "1")
+    monkeypatch.setattr("app.storage.put_upload", lambda key, data, content_type: None)
+    submitted = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports",
+        headers={**auth_headers, "Idempotency-Key": "cleanup-failure-policy"},
+        json={"simulation_job_id": simulation["id"]},
+    )
+    report_id = submitted.json()["id"]
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None
+        attempt_id = job.current_attempt_id
+    assert process_analytics_job(report_id, attempt_id)["status"] == "completed"
+    with SessionLocal.begin() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None
+        job.expires_at = datetime(2000, 1, 1, tzinfo=timezone.utc)
+        artifact_key = job.artifact_key
+
+    monkeypatch.setattr("app.report_cleanup.delete_object", lambda key: (_ for _ in ()).throw(ConnectionError("temporary")))
+    failed = cleanup_expired_report_artifacts(dry_run=False, portfolio_id=portfolio_id)
+    assert failed["failed"] == 1
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None and job.artifact_key == artifact_key
+
+    monkeypatch.setattr("app.report_cleanup.delete_object", lambda key: None)
+    retried = cleanup_expired_report_artifacts(dry_run=False, portfolio_id=portfolio_id)
+    assert retried["cleared"] == 1
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None and job.artifact_key is None
+
+
+def test_download_lock_prevents_cleanup_race(identity, auth_headers, monkeypatch):
+    artifacts: dict[str, bytes] = {}
+    read_started = Event()
+    finish_read = Event()
+    monkeypatch.setattr("app.storage.put_upload", lambda key, data, content_type: artifacts.__setitem__(key, data))
+    monkeypatch.setattr("app.main.get_object_bytes", lambda key: (read_started.set(), finish_read.wait(5), artifacts[key])[2])
+    monkeypatch.setattr("app.report_cleanup.delete_object", lambda key: artifacts.pop(key, None))
+    monkeypatch.setenv("REPORT_RETENTION_DAYS", "1")
+    client = identity["client"]
+    portfolio_id = create_portfolio(client, auth_headers, "Report download race portfolio")
+    simulation = _completed_simulation(client, auth_headers, portfolio_id)
+    submitted = client.post(
+        f"/api/v1/portfolios/{portfolio_id}/reports",
+        headers={**auth_headers, "Idempotency-Key": "report-download-race"},
+        json={"simulation_job_id": simulation["id"]},
+    )
+    report_id = submitted.json()["id"]
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None
+        attempt_id = job.current_attempt_id
+    assert process_analytics_job(report_id, attempt_id)["status"] == "completed"
+    with SessionLocal() as db:
+        job = db.get(AnalyticsJob, report_id)
+        assert job is not None and job.expires_at is not None
+        expiration = job.expires_at
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        pending_download = executor.submit(
+            client.get,
+            f"/api/v1/portfolios/{portfolio_id}/reports/{report_id}/download",
+        )
+        assert read_started.wait(5)
+        cleanup = cleanup_expired_report_artifacts(now=expiration, dry_run=False, portfolio_id=portfolio_id)
+        assert cleanup["candidates"] == 1
+        assert cleanup["skipped"] == 1
+        finish_read.set()
+        downloaded = pending_download.result(timeout=5)
+    assert downloaded.status_code == 200
+    assert cleanup_expired_report_artifacts(now=expiration, dry_run=False, portfolio_id=portfolio_id)["cleared"] == 1

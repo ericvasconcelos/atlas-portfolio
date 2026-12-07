@@ -46,7 +46,7 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   await expect(page.getByText(/Atlas fictional fixture v\d+/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Scenario report" })).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Download JSON report" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Download JSON report" })).toBeFocused();
   await page.setViewportSize({ width: 320, height: 812 });
   await expect.poll(async () => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const reportAccessibility = await new AxeBuilder({ page })
@@ -55,7 +55,7 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   expect(reportAccessibility.violations).toEqual([]);
   const [reportDownload] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("link", { name: "Download JSON report" }).click(),
+    page.getByRole("button", { name: "Download JSON report" }).click(),
   ]);
   expect(reportDownload.suggestedFilename()).toMatch(/^atlas-scenario-report-.*\.json$/);
   const reportArtifact = JSON.parse(await readFile((await reportDownload.path())!, "utf8")) as { report_type: string; manifest: { source_simulation_id: string }; manifest_sha256: string };

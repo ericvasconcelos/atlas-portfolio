@@ -269,7 +269,7 @@ export interface paths {
             };
             cookie?: never;
         };
-        /** @description Streams a completed, unexpired JSON artifact only after portfolio and organization authorization and checksum verification. */
+        /** @description Streams a completed JSON artifact only after portfolio and organization authorization and checksum verification. Once server UTC time reaches expires_at, status is expired and download returns 410 regardless of whether storage cleanup has run. */
         get: operations["downloadPortfolioReport"];
         put?: never;
         post?: never;
@@ -796,7 +796,7 @@ export interface components {
             artifact_sha256: string | null;
             /**
              * Format: date-time
-             * @description Null until a retention duration is configured.
+             * @description UTC deadline set after the first successful publication for jobs enrolled at creation; null for legacy or unenrolled jobs.
              */
             expires_at: string | null;
             /** Format: date-time */
@@ -1448,7 +1448,10 @@ export interface operations {
             /** @description Reproducible simulation scenario report. */
             200: {
                 headers: {
-                    "Content-Disposition"?: string;
+                    /** @description Attachment filename assigned by the report service. */
+                    "Content-Disposition": string;
+                    /** @description Prevents private report artifacts from being cached. */
+                    "Cache-Control": "no-store";
                     [name: string]: unknown;
                 };
                 content: {
@@ -1457,12 +1460,14 @@ export interface operations {
             };
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
-            /** @description The report has expired. */
+            /** @description The report has expired at the server UTC deadline. */
             410: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
             };
             503: components["responses"]["ServiceUnavailable"];
         };
