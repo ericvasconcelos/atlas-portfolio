@@ -9,9 +9,10 @@ function createDeferred() {
   return { promise, release };
 }
 
-async function installApi(page: Page, authenticated = true, options: { holdSession?: boolean; csvValidationFailureOnce?: boolean } = {}) {
+async function installApi(page: Page, authenticated = true, options: { holdSession?: boolean; csvValidationFailureOnce?: boolean; reconciliationValidationFailureOnce?: boolean } = {}) {
   const session = createDeferred();
   let csvPosts = 0;
+  let reconciliationPosts = 0;
   await page.route("**/api/auth/logout", async (route) => {
     await route.fulfill({ json: { logged_out: true } });
   });
@@ -69,6 +70,26 @@ async function installApi(page: Page, authenticated = true, options: { holdSessi
         tolerance: "0.01",
         adjustment_entry_id: null,
       }] } });
+      return;
+    }
+    if (pathname === "portfolios/portfolio-a/reconciliations" && request.method() === "POST") {
+      reconciliationPosts += 1;
+      if (options.reconciliationValidationFailureOnce && reconciliationPosts === 1) {
+        await route.fulfill({ status: 422, json: { detail: "Balance and tolerance must not be negative" } });
+        return;
+      }
+      await route.fulfill({ status: 201, json: {
+        id: "reconciliation-2",
+        portfolio_id: portfolio.id,
+        as_of: "2026-12-05T12:00:00Z",
+        ledger_balance: "100.00",
+        statement_balance: "145.00",
+        difference: "-45.00",
+        tolerance: "0.01",
+        currency: "BRL",
+        portfolio_version: 1,
+        adjustment_entry_id: null,
+      } });
       return;
     }
     if (pathname === "portfolios/portfolio-a/imports" && request.method() === "POST") {
@@ -290,6 +311,43 @@ test("associates CSV validation details with the file field and allows correctio
   });
   await page.getByRole("button", { name: "Create preview" }).click();
   await expect(page.getByRole("button", { name: "Confirm import" })).toBeVisible();
+});
+
+test("associates reconciliation validation details with both fields and allows correction", async ({ page }) => {
+  await installApi(page, true, { reconciliationValidationFailureOnce: true });
+  await page.goto("/portfolios/portfolio-a/reconciliation");
+  await expect(page.getByRole("heading", { name: "Reconcile cash" })).toBeVisible();
+
+  const statementBalance = page.locator("#statement-balance");
+  const tolerance = page.locator("#reconciliation-tolerance");
+  await statementBalance.fill("145");
+  await tolerance.fill("0.01");
+  await page.getByRole("button", { name: "Save reconciliation" }).click();
+
+  const validationDetail = "Balance and tolerance must not be negative";
+  await expect(statementBalance).toBeFocused();
+  await expect(statementBalance).toHaveAttribute("aria-invalid", "true");
+  await expect(statementBalance).toHaveAttribute("aria-describedby", "statement-balance-error");
+  await expect(page.locator("#statement-balance-error")).toHaveText(validationDetail);
+  await expect(tolerance).toHaveAttribute("aria-invalid", "true");
+  await expect(tolerance).toHaveAttribute("aria-describedby", "reconciliation-tolerance-error");
+  await expect(page.locator("#reconciliation-tolerance-error")).toHaveText(validationDetail);
+  const globalAlertText = (await page.getByRole("alert").allTextContents()).join("").trim();
+  expect(globalAlertText).toBe("");
+
+  await statementBalance.fill("145.01");
+  await tolerance.fill("0.01");
+  await expect(statementBalance).not.toHaveAttribute("aria-invalid", "true");
+  await expect(tolerance).not.toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#statement-balance-error")).toHaveCount(0);
+  await expect(page.locator("#reconciliation-tolerance-error")).toHaveCount(0);
+
+  const successfulSubmission = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().includes("/portfolios/portfolio-a/reconciliations"),
+  );
+  await page.getByRole("button", { name: "Save reconciliation" }).click();
+  await successfulSubmission;
+  await expect(page.locator("#statement-balance")).toHaveValue("");
 });
 
 test("reflows every workspace destination without page-level horizontal scrolling at 320 CSS pixels", async ({ page }) => {
