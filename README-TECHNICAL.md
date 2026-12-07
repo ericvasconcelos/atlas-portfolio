@@ -10,7 +10,7 @@
 
 | Layer | Technology | Responsibility |
 |---|---|---|
-| Frontend | Next.js, React, and TypeScript | Interface and routes |
+| Frontend | Next.js, React, and TypeScript on Bun | Interface and routes |
 | UI | Tailwind CSS and an accessible component library | Visual consistency and accessibility |
 | Frontend data | TanStack Query | Caching, updates, and loading |
 | Tables and charts | TanStack Table and ECharts or Recharts | Complex tables and visualizations |
@@ -28,6 +28,8 @@
 Docker Compose can start the local environment. Terraform may describe AWS infrastructure at a later stage.
 
 ### Current local delivery
+
+Bun installs and runs the web application, OpenAPI generator, TypeScript compiler, and Playwright suite. CI reads the Bun version from `apps/web/package.json`. Keep the Docker image tag in sync and commit `apps/web/bun.lock` with dependency changes. See [ADR-0006](docs/adr/0006-bun-web-runtime.md) and the [web development commands](README.md#web-development-and-browser-tests).
 
 The runnable first delivery includes local OIDC sign-in, server-side sessions, organization-scoped portfolios, an immutable decimal ledger, deposits and trades, idempotency, audit and outbox records, CSV review and resumable processing, fictional BRL prices, positions, and cash reconciliation. OpenAPI is checked in at `packages/contracts/openapi.yaml`; generated TypeScript types are checked against that contract.
 

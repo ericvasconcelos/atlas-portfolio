@@ -50,7 +50,23 @@ Report artifact retention is currently disabled pending a policy decision. The p
 
 To inspect errors, run `docker compose logs --tail=100`. To stop the services and keep database and file data, run `docker compose down`. To restart them, run `docker compose up -d`.
 
-The first migration preserves the original empty revision and adds the initial domain schema. For the API integration suite, run `docker compose -p atlas-test -f compose.test.yaml build test-api` followed by `docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest -q`. For the browser rehearsal, install Chromium with `(cd apps/web && npm exec -- playwright install chromium)`, then run `(cd apps/web && npm run test:e2e)` while the demo stack is running.
+The first migration preserves the original empty revision and adds the initial domain schema. For the API integration suite, run `docker compose -p atlas-test -f compose.test.yaml build test-api` followed by `docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest -q`.
+
+### Web development and browser tests
+
+Docker includes Bun. To run web commands on the host, install [Bun](https://bun.com/docs/installation) 1.4.5, the version pinned in [apps/web/package.json](apps/web/package.json). With the seeded demo running, use the following commands from the repository root.
+
+~~~sh
+cd apps/web
+bun install --frozen-lockfile
+bun run contracts:check
+bun run build
+bun run typecheck
+bun --bun run playwright install chromium
+bun run test:e2e
+~~~
+
+For live reload, stop the Compose web service with `docker compose stop web` from the repository root and run `bun run dev` in `apps/web`. Keep port 3000 available for the sign-in callback. After editing the OpenAPI contract, run `bun run contracts:generate` in `apps/web` and review the generated diff.
 
 ## Who it is for
 
