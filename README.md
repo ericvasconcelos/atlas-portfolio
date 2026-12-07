@@ -37,12 +37,14 @@ docker compose exec -T api python -m app.seed_demo
 curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://localhost:8000/health/ready
 ~~~
 
-Open [Atlas Portfolio](http://localhost:3000). Sign in with either local Keycloak account:
+Open [Atlas Portfolio](http://localhost:3010). Docker Compose publishes the web app on host port 3010. The web container continues listening on port 3000 inside Docker. Sign in with either local Keycloak account:
 
 - `atlas-investor` / `atlas-investor-demo` belongs to Atlas Investments.
 - `copper-analyst` / `copper-analyst-demo` belongs to Copper Peak Research.
 
 The demo supports portfolio creation, deposits, purchases, sales, fee adjustments, CSV preview and confirmation, positions, cash reconciliation, valuation snapshots, one-trade simulations, and reproducible JSON reports from completed simulations. Its fixed fictional prices are dated and versioned. The API reference is at [localhost:8000/docs](http://localhost:8000/docs).
+
+The responsive dashboard includes portfolio navigation, light and dark themes, and localized US English (`en-US`), Brazilian Portuguese (`pt-BR`), and Spanish (`es`) interfaces. It follows the system theme until a user chooses one and supports hiding monetary values throughout the workspace.
 
 Compose waits for PostgreSQL, runs Alembic migrations, then starts the API. Local OIDC is provided by Keycloak; SeaweedFS provides S3-compatible file storage for imports and private report artifacts; Redis, an outbox publisher, and a Celery worker process confirmed imports, simulations, and reports. Demo connection values are in [`.env.example`](.env.example). PostgreSQL data uses the `atlas_db` volume, uploaded files use `atlas_files`, and database ports are not published on the host. Keycloak and the S3 endpoint are bound to localhost.
 
@@ -66,7 +68,7 @@ bun --bun run playwright install chromium
 bun run test:e2e
 ~~~
 
-For live reload, stop the Compose web service with `docker compose stop web` from the repository root and run `bun run dev` in `apps/web`. Keep port 3000 available for the sign-in callback. After editing the OpenAPI contract, run `bun run contracts:generate` in `apps/web` and review the generated diff.
+For live reload, stop the Compose web service with `docker compose stop web` from the repository root and run `bun run dev` in `apps/web`. The development server also uses host port 3010. Set `WEB_PORT` in `.env` to publish the Compose web app on another host port. If you change it, update `WEB_ORIGIN` and the Keycloak client's `webOrigins` in `keycloak/atlas-realm.json` to match so sign-in returns to the right address. After editing the OpenAPI contract, run `bun run contracts:generate` in `apps/web` and review the generated diff.
 
 ## Who it is for
 
