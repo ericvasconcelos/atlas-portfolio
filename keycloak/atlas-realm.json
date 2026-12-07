@@ -1,7 +1,8 @@
 {
   "realm": "atlas",
   "enabled": true,
-  "displayName": "Atlas Portfolio Demo",
+  "displayName": "Atlas Portfolio",
+  "loginTheme": "atlas",
   "clients": [
     {
       "clientId": "atlas-web",
