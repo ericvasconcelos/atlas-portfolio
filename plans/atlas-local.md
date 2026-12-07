@@ -94,9 +94,9 @@ docker compose ps
 docker compose exec -T api alembic current
 docker compose exec -T api python -m app.seed_demo
 docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest tests/integration/test_portfolios.py
-(cd apps/web && npm ci && npm run contracts:generate && npm run contracts:check)
-(cd apps/web && npm exec -- playwright install chromium)
-(cd apps/web && npm run test:e2e)
+(cd apps/web && bun install --frozen-lockfile && bun run contracts:check)
+(cd apps/web && bun --bun run playwright install chromium)
+(cd apps/web && bun run test:e2e)
 open http://localhost:3000
 ~~~
 
@@ -111,9 +111,9 @@ Use decimal amounts and currency codes in the domain and string amounts in JSON.
 ~~~sh
 docker compose up -d --build
 docker compose exec -T api alembic current
-(cd apps/web && npm run contracts:generate && npm run contracts:check)
+(cd apps/web && bun run contracts:check)
 docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest tests/integration/test_deposits.py
-(cd apps/web && npm run test:e2e)
+(cd apps/web && bun run test:e2e)
 docker compose down
 docker compose up -d
 curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://localhost:8000/health/ready
@@ -131,9 +131,9 @@ Agree on precision, rounding, units, and treatment of fees before coding. Lock t
 ~~~sh
 docker compose up -d --build
 docker compose exec -T api alembic current
-(cd apps/web && npm run contracts:generate && npm run contracts:check)
+(cd apps/web && bun run contracts:check)
 docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest tests/unit/test_trade_calculations.py tests/integration/test_trades.py tests/integration/test_trade_concurrency.py
-(cd apps/web && npm run test:e2e)
+(cd apps/web && bun run test:e2e)
 open http://localhost:3000
 ~~~
 
@@ -150,9 +150,9 @@ docker compose config --quiet
 docker compose up -d --build
 docker compose ps
 docker compose logs --tail=100 storage redis outbox worker
-(cd apps/web && npm run contracts:generate && npm run contracts:check)
+(cd apps/web && bun run contracts:check)
 docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest tests/integration/test_imports.py tests/integration/test_import_recovery.py
-(cd apps/web && npm run test:e2e)
+(cd apps/web && bun run test:e2e)
 open http://localhost:3000
 ~~~
 
@@ -167,9 +167,9 @@ Use the agreed positions contract from stage 4. Keep demo prices and their versi
 ~~~sh
 docker compose up -d --build
 docker compose exec -T api python -m app.seed_demo
-(cd apps/web && npm run contracts:generate && npm run contracts:check)
+(cd apps/web && bun run contracts:check)
 docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest tests/unit/test_valuation.py tests/integration/test_positions.py
-(cd apps/web && npm run test:e2e)
+(cd apps/web && bun run test:e2e)
 open http://localhost:3000
 ~~~
 
@@ -183,9 +183,9 @@ Record the statement balance, ledger revision, difference, and adjustments for e
 
 ~~~sh
 docker compose up -d --build
-(cd apps/web && npm run contracts:generate && npm run contracts:check)
+(cd apps/web && bun run contracts:check)
 docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest
-(cd apps/web && npm run test:e2e)
+(cd apps/web && bun run test:e2e)
 ~~~
 
 For a clean rehearsal using the same local ports, pause the demo stack and start a Compose project with a separate database volume. Run the cleanup and restart commands even when an earlier check fails.
@@ -196,7 +196,7 @@ docker compose stop
 docker compose -p "$atlas_rehearsal" up -d --build
 curl --retry 10 --retry-all-errors --retry-delay 1 -fsS http://localhost:8000/health/ready
 docker compose -p "$atlas_rehearsal" exec -T api python -m app.seed_demo
-(cd apps/web && npm run test:e2e -- tests/e2e/reconciliation.spec.ts)
+(cd apps/web && bun run test:e2e tests/e2e/reconciliation.spec.ts)
 docker compose -p "$atlas_rehearsal" down
 docker compose up -d
 ~~~
@@ -209,7 +209,7 @@ Use `docker compose logs --tail=100 api web` to investigate local failures and `
 
 ## Delivery record
 
-The stage acceptance criteria above are complete. The full API suite finished with 12 passed; the final browser suite finished with 5 passed on both the existing database and a new isolated Compose project. The OpenAPI generation check passed. Pytest emitted six upstream deprecation warnings from Starlette and botocore. Run Compose commands from the repository root and npm commands from apps/web.
+The stage acceptance criteria above are complete. The full API suite finished with 12 passed; the final browser suite finished with 5 passed on both the existing database and a new isolated Compose project. The OpenAPI generation check passed. Pytest emitted six upstream deprecation warnings from Starlette and botocore. Run Compose commands from the repository root and Bun commands from `apps/web`.
 
 ### Stage 1 · Local environment
 

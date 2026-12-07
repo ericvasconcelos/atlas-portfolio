@@ -196,10 +196,10 @@ Run from the repository root with local dependencies installed. Start the demo a
 
 ~~~sh
 git diff --check
-(cd apps/web && npm run contracts:check)
-(cd apps/web && npm run build)
-(cd apps/web && npm exec -- tsc --noEmit)
-(cd apps/web && npm run test:e2e)
+(cd apps/web && bun run contracts:check)
+(cd apps/web && bun run build)
+(cd apps/web && bun run typecheck)
+(cd apps/web && bun run test:e2e)
 docker compose -p atlas-test -f compose.test.yaml build test-api
 docker compose -p atlas-test -f compose.test.yaml run --rm test-api python -m pytest -q
 ~~~

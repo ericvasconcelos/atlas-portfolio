@@ -16,17 +16,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
+          bun-version-file: apps/web/package.json
 
-      - name: Install browser test dependencies
+      - name: Install dependencies and check the OpenAPI contract
         working-directory: apps/web
         run: |
-          npm ci
-          npm exec playwright install --with-deps chromium
+          bun install --frozen-lockfile
+          bun run contracts:check
+          bun --bun run playwright install --with-deps chromium
 
       - name: Configure demo environment
         run: |
@@ -65,7 +64,11 @@ jobs:
 
       - name: Run end-to-end tests
         working-directory: apps/web
-        run: npm run test:e2e
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_FILE: test-results/results.json
+        run: |
+          bun run test:e2e --reporter=list,json
+          bun -e 'if (!(require("./test-results/results.json").stats.expected > 0)) throw new Error("No Playwright tests passed")'
 
       - name: Show service logs on failure
         if: failure()

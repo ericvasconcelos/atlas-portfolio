@@ -2,3 +2,6 @@
 **/.next
 **/__pycache__
 
+**/test-results
+**/playwright-report
+**/blob-report

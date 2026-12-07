@@ -21,6 +21,7 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   await expect(page.locator(".success-message")).toContainText(/saved/i);
 
   await page.getByRole("link", { name: "Simulation", exact: true }).click();
+  await expect(page.getByText("Cash balance: R$1,000.00")).toBeVisible();
   await page.getByLabel("Transaction type").selectOption("purchase");
   await page.getByLabel("Instrument").selectOption("ATLS");
   await page.getByLabel("Quantity").fill("1");
@@ -63,6 +64,7 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   expect(reportArtifact.report_type).toBe("simulation_scenario");
   expect(reportArtifact.manifest.source_simulation_id).toBeTruthy();
   await page.getByRole("link", { name: "Simulation", exact: true }).click();
+  await expect(page.getByText("Cash balance: R$1,000.00")).toBeVisible();
 
   await page.getByLabel("Quantity").fill("100");
   await page.getByLabel("Fees").fill("0");

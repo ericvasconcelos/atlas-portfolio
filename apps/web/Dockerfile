@@ -1,9 +1,8 @@
-FROM node:22-alpine
-WORKDIR /workspace
-COPY apps/web/package*.json ./apps/web/
-RUN cd apps/web && npm ci
-COPY apps/web ./apps/web
-COPY packages/contracts ./packages/contracts
+FROM oven/bun:1.4.5
 WORKDIR /workspace/apps/web
-RUN npm run contracts:generate && npm run build
-CMD ["npm", "run", "start"]
+COPY apps/web/package.json apps/web/bun.lock ./
+RUN bun install --frozen-lockfile
+COPY apps/web ./
+COPY packages/contracts /workspace/packages/contracts
+RUN bun run contracts:check && bun run build
+CMD ["bun", "run", "start"]
