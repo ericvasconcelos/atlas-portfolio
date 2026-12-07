@@ -549,7 +549,7 @@ test("ignores a superseded preview response for the same portfolio", async ({ pa
   await latePreviewResponse;
 
   await expect(page).toHaveURL(/\/imports\/import-2$/);
-  await expect(page.locator(".import-review")).toContainText("2 rows");
+  await expect(page.locator(".import-state")).toContainText("2 rows");
 });
 
 test("ignores a late resume error after switching portfolios", async ({ page }) => {
