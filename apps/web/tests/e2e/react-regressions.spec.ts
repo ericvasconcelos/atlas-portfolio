@@ -3,6 +3,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 type MockOptions = {
   holdPortfolioARequest?: number;
   holdImportPreview?: boolean;
+  holdFirstImportPreview?: boolean;
   holdFirstImportPoll?: boolean;
   noPortfolios?: boolean;
   portfolioListFailureOnce?: boolean;
@@ -136,9 +137,12 @@ async function installApi(page: Page, options: MockOptions = {}) {
     }
     if (/^portfolios\/portfolio-[ab]\/imports$/.test(pathname) && method === "POST") {
       counts.importPosts += 1;
-      if (options.holdImportPreview) await lateImportPreview.promise;
+      const importId = `import-${counts.importPosts}`;
+      if (options.holdImportPreview || (options.holdFirstImportPreview && counts.importPosts === 1)) {
+        await lateImportPreview.promise;
+      }
       await route.fulfill({ status: 201, json: {
-        id: "import-1",
+        id: importId,
         portfolio_id: "portfolio-a",
         status: options.importPreviewStatus ?? "processing",
         can_confirm: (options.importPreviewStatus ?? "processing") === "preview",
@@ -173,12 +177,13 @@ async function installApi(page: Page, options: MockOptions = {}) {
       await route.fulfill({ json: { items: [], limit: 25, offset: 0, total: 0, retention_policy: "until_portfolio_deletion" } });
       return;
     }
-    if (/^portfolios\/portfolio-[ab]\/imports\/import-1$/.test(pathname)) {
+    const importDetailMatch = pathname.match(/^portfolios\/(portfolio-[ab])\/imports\/(import-\d+)$/);
+    if (importDetailMatch) {
       counts.importPolls += 1;
       if (options.holdFirstImportPoll && counts.importPolls === 1) await lateImportPoll.promise;
       await route.fulfill({ json: {
-        id: "import-1",
-        portfolio_id: "portfolio-a",
+        id: importDetailMatch[2],
+        portfolio_id: importDetailMatch[1],
         status: options.importPreviewStatus ?? "processing",
         can_confirm: (options.importPreviewStatus ?? "processing") === "preview",
         can_resume: ["queued", "processing"].includes(options.importPreviewStatus ?? "processing"),
@@ -516,6 +521,34 @@ test("ignores a late confirmation response after switching portfolios", async ({
   await confirmationResponse;
   await expect(page.locator(".import-review")).toHaveCount(0);
   await expect(page.getByRole("status").filter({ hasText: "Saved successfully." })).toHaveCount(0);
+});
+
+test("ignores a superseded preview response for the same portfolio", async ({ page }) => {
+  const { counts, releaseLateImportPreview } = await openWorkspace(page, {
+    holdFirstImportPreview: true,
+    importPreviewStatus: "preview",
+  });
+  await openImports(page);
+  await page.locator("#csv-file").setInputFiles({
+    name: "statement.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("external_id,kind,currency,effective_at,amount,instrument,quantity,unit_price,fees\n"),
+  });
+
+  await page.getByRole("button", { name: "Create preview" }).click();
+  await expect.poll(() => counts.importPosts).toBe(1);
+  await page.getByRole("button", { name: "Create preview" }).click();
+  await expect.poll(() => counts.importPosts).toBe(2);
+  await expect(page).toHaveURL(/\/imports\/import-2$/);
+  await expect(page.getByRole("heading", { name: "Import details" })).toBeVisible();
+
+  const latePreviewResponse = page.waitForResponse((response) =>
+    response.request().method() === "POST" && response.url().includes("/portfolios/portfolio-a/imports"),
+  );
+  releaseLateImportPreview();
+  await latePreviewResponse;
+
+  await expect(page).toHaveURL(/\/imports\/import-2$/);
 });
 
 test("ignores a late resume error after switching portfolios", async ({ page }) => {
