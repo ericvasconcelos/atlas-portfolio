@@ -37,4 +37,4 @@ Keep simulation and report work in the existing API and Celery worker. Persist e
 
 ### Risks
 - A lease that is too short can permit duplicate work; completion gating protects published state while the lease and retry policy are tested.
-- Report expiration has not yet been selected. Stage 9 must apply the user's chosen retention policy and represent expiry without making an artifact appear ready.
+- Report artifacts are retained indefinitely under [ADR-0005](0005-report-artifact-retention.md). Expiry and cleanup remain dormant unless that decision is amended and explicitly enabled.

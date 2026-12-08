@@ -48,7 +48,7 @@ The responsive dashboard includes portfolio navigation, light and dark themes, a
 
 Compose waits for PostgreSQL, runs Alembic migrations, then starts the API. Local OIDC is provided by Keycloak; SeaweedFS provides S3-compatible file storage for imports and private report artifacts; Redis, an outbox publisher, and a Celery worker process confirmed imports, simulations, and reports. Demo connection values are in [`.env.example`](.env.example). PostgreSQL data uses the `atlas_db` volume, uploaded files use `atlas_files`, and database ports are not published on the host. Keycloak and the S3 endpoint are bound to localhost.
 
-Report artifact retention is currently disabled pending a policy decision. The proposed duration is not active by default; see the [report retention runbook](docs/operations/report-retention.md) for the dry-run, cleanup, and scheduler controls.
+Report artifacts are retained for the lifetime of their portfolio under the current policy. Expiry and cleanup are disabled; changing that behavior requires an approved update to [ADR-0005](docs/adr/0005-report-artifact-retention.md). See the [report retention runbook](docs/operations/report-retention.md) for the dormant cleanup controls.
 
 To inspect errors, run `docker compose logs --tail=100`. To stop the services and keep database and file data, run `docker compose down`. To restart them, run `docker compose up -d`.
 
