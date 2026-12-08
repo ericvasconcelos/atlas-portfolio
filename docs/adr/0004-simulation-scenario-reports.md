@@ -12,7 +12,7 @@ Stage 9 requires a reproducible scenario report with sources, calculation versio
 
 Create a report only from a completed, portfolio-scoped simulation job. Freeze the source simulation manifest and result into a report manifest. Define its period as the valuation instant and knowledge cutoff used by that simulation, and state that the report explains one hypothetical trade rather than actual portfolio performance. Generate a deterministic JSON artifact and serve downloads only through a portfolio-authorized API route. Store the artifact under an attempt-specific private object key and publish it only when the current attempt finalizes with the matching manifest hash.
 
-Report expiry is represented in the job contract. The retention duration and physical cleanup controls are recorded separately in [ADR-0005](0005-report-artifact-retention.md), whose status remains proposed pending the maintainer's policy choice.
+The job contract retains a nullable expiry field for compatibility. The current indefinite retention policy and dormant cleanup controls are recorded separately in [ADR-0005](0005-report-artifact-retention.md).
 
 ## Alternatives Considered
 

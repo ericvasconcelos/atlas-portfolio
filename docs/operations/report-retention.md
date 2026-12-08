@@ -2,7 +2,7 @@
 
 ## Current state
 
-Report retention is prepared but not active. Leave `REPORT_RETENTION_DAYS` blank and `REPORT_CLEANUP_ENABLED=false` until the policy decision in [ADR-0005](../adr/0005-report-artifact-retention.md) is approved. Import-file retention remains a separate policy.
+The accepted policy in [ADR-0005](../adr/0005-report-artifact-retention.md) retains report artifacts indefinitely. Leave `REPORT_RETENTION_DAYS` blank and `REPORT_CLEANUP_ENABLED=false`; import-file retention remains a separate policy.
 
 Each report job snapshots its enrollment when created. Expiry is assigned only after the current attempt successfully publishes its private JSON object. The deadline is persisted in UTC and begins at that publication. At `now >= expires_at`, the authorized status API returns `expired` and download returns HTTP 410, whether or not the object has been removed.
 
@@ -20,7 +20,7 @@ The command reports candidate, skipped, and failed counts. It does not contact o
 
 ## Run one cleanup batch
 
-Only after policy approval, review a dry-run in the intended environment, then explicitly execute a bounded batch:
+Do not execute cleanup under the current indefinite-retention policy. If a future approved ADR authorizes cleanup, review a dry-run in the intended environment, then explicitly execute a bounded batch:
 
 ~~~sh
 docker compose exec -T api python -m app.report_cleanup_cli --execute --batch-size 100
@@ -30,7 +30,7 @@ The command uses each persisted report key, rechecks the job and key under a dat
 
 ## Enable periodic cleanup
 
-After approval, set `REPORT_RETENTION_DAYS` to the approved positive integer and set `REPORT_CLEANUP_ENABLED=true` in the local environment file. Start the opt-in scheduler profile:
+The current policy does not authorize periodic cleanup. Only after a future ADR approves an expiry duration and cleanup, set `REPORT_RETENTION_DAYS` to that positive integer and set `REPORT_CLEANUP_ENABLED=true` in the environment file. Start the opt-in scheduler profile:
 
 ~~~sh
 docker compose --profile report-cleanup up -d report-scheduler
