@@ -37,4 +37,4 @@ Keep simulation and report work in the existing API and Celery worker. Persist e
 
 ### Risks
 - A lease that is too short can permit duplicate work; completion gating protects published state while the lease and retry policy are tested.
-- Report artifacts are retained indefinitely under [ADR-0005](0005-report-artifact-retention.md). Expiry and cleanup remain dormant unless that decision is amended and explicitly enabled.
+- New report jobs remain unenrolled by default under [ADR-0005](0005-report-artifact-retention.md). Any existing per-job expiry snapshot remains authoritative; physical cleanup is disabled unless a future decision amends the ADR and explicitly enables it.
