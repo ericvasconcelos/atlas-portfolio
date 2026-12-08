@@ -2,7 +2,7 @@
 
 ## Current state
 
-The accepted policy in [ADR-0005](../adr/0005-report-artifact-retention.md) retains report artifacts indefinitely. Leave `REPORT_RETENTION_DAYS` blank and `REPORT_CLEANUP_ENABLED=false`; import-file retention remains a separate policy.
+The accepted policy in [ADR-0005](../adr/0005-report-artifact-retention.md) leaves new report jobs unenrolled, so their artifacts have no expiry deadline. Existing jobs with a persisted `expires_at` continue to expire normally. The checked-in defaults are blank and false; Compose environment or shell overrides can change the effective settings. Inspect those settings before treating this policy as active in a deployment. Import-file retention remains a separate policy.
 
 Each report job snapshots its enrollment when created. Expiry is assigned only after the current attempt successfully publishes its private JSON object. The deadline is persisted in UTC and begins at that publication. At `now >= expires_at`, the authorized status API returns `expired` and download returns HTTP 410, whether or not the object has been removed.
 
