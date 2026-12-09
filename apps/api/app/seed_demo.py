@@ -50,6 +50,7 @@ def seed():
                 db.add(Membership(user_id=user.id, organization_id=organization.id, role=data["role"], active=True))
 
         for symbol, name in (("ATLS", "Atlas Demo Fund"), ("RIVR", "River Systems")):
+            reference_at = datetime(2026, 12, 4, 21, tzinfo=timezone.utc)
             instrument = db.get(Instrument, symbol)
             if instrument is None:
                 instrument = Instrument(symbol=symbol, name=name, currency="BRL", quantity_precision=8, active=True)
@@ -57,7 +58,7 @@ def seed():
                 db.flush()
             price = db.scalar(select(PriceObservation).where(
                 PriceObservation.instrument == symbol,
-                PriceObservation.reference_date == datetime(2026, 12, 4, 21, tzinfo=timezone.utc),
+                PriceObservation.reference_date == reference_at,
                 PriceObservation.version == 1,
             ))
             if price is None:
@@ -66,9 +67,10 @@ def seed():
                     price=Decimal("12.00"),
                     currency="BRL",
                     source="Atlas fictional fixture v1",
-                    reference_date=datetime(2026, 12, 4, 21, tzinfo=timezone.utc),
+                    reference_date=reference_at,
                     version=1,
                     quality="fictional",
+                    created_at=reference_at.replace(hour=22),
                 ))
 
         # This inactive USD instrument exists only to exercise versioned market
