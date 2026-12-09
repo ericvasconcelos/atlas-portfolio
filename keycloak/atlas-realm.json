@@ -3,6 +3,9 @@
   "enabled": true,
   "displayName": "Atlas Portfolio",
   "loginTheme": "atlas",
+  "internationalizationEnabled": true,
+  "supportedLocales": ["en", "pt-BR", "es"],
+  "defaultLocale": "en",
   "clients": [
     {
       "clientId": "atlas-web",
@@ -14,7 +17,7 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": false,
-      "redirectUris": ["http://localhost:8000/auth/callback"],
+      "redirectUris": ["http://localhost:3010/api/auth/callback"],
       "webOrigins": ["http://localhost:3010"]
     }
   ],

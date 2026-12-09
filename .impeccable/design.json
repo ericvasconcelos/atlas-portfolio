@@ -1,0 +1,762 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-08T18:37:20Z",
+  "title": "Design System: Atlas Portfolio",
+  "extensions": {
+    "colorMeta": {
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Cool Mist Canvas",
+        "canonical": "#f2f6f7",
+        "tonalRamp": [
+          "#090c0c",
+          "#1f2223",
+          "#383b3c",
+          "#535657",
+          "#6f7273",
+          "#8c9091",
+          "#abafb0",
+          "#ebeff0"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#222222",
+          "#3a3a3a",
+          "#555555",
+          "#717171",
+          "#8f8f8f",
+          "#aeaeae",
+          "#eeeeee"
+        ]
+      },
+      "surface-muted": {
+        "role": "neutral",
+        "displayName": "Mist Surface",
+        "canonical": "#f7fafb",
+        "tonalRamp": [
+          "#0a0b0c",
+          "#202223",
+          "#393b3c",
+          "#535656",
+          "#6f7273",
+          "#8d9090",
+          "#acaeaf",
+          "#eceff0"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Blue-Petrol Ink",
+        "canonical": "#172b36",
+        "tonalRamp": [
+          "#000d16",
+          "#10242f",
+          "#293e49",
+          "#435965",
+          "#5f7582",
+          "#7c93a0",
+          "#9ab2c0",
+          "#ddf2ff"
+        ]
+      },
+      "muted-ink": {
+        "role": "neutral",
+        "displayName": "Slate Muted Text",
+        "canonical": "#526872",
+        "tonalRamp": [
+          "#000d15",
+          "#10252d",
+          "#293e47",
+          "#435963",
+          "#5f7680",
+          "#7c939e",
+          "#9ab2bd",
+          "#dbf3fe"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Fine Divider",
+        "canonical": "#e0e8ea",
+        "tonalRamp": [
+          "#070c0d",
+          "#1d2324",
+          "#353c3d",
+          "#505758",
+          "#6c7375",
+          "#899192",
+          "#a8afb1",
+          "#e8f0f2"
+        ]
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Sober Petrol Turquoise",
+        "canonical": "#0e817a",
+        "tonalRamp": [
+          "#000f0d",
+          "#002825",
+          "#004440",
+          "#00635d",
+          "#12837c",
+          "#3ea19a",
+          "#61c1b9",
+          "#b6fff7"
+        ]
+      },
+      "accent-hover": {
+        "role": "primary",
+        "displayName": "Deep Petrol Hover",
+        "canonical": "#09655f",
+        "tonalRamp": [
+          "#000f0d",
+          "#002825",
+          "#004540",
+          "#04635d",
+          "#31807a",
+          "#529f97",
+          "#71beb7",
+          "#b6fff7"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Soft Petrol Tint",
+        "canonical": "#e3f3f0",
+        "tonalRamp": [
+          "#040e0c",
+          "#182422",
+          "#313e3b",
+          "#4b5956",
+          "#677572",
+          "#849390",
+          "#a3b2af",
+          "#e3f2ef"
+        ]
+      },
+      "accent-ink": {
+        "role": "neutral",
+        "displayName": "Light Accent Text",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#0b0b0b",
+          "#222222",
+          "#3a3a3a",
+          "#555555",
+          "#717171",
+          "#8f8f8f",
+          "#aeaeae",
+          "#eeeeee"
+        ]
+      },
+      "positive": {
+        "role": "positive",
+        "displayName": "Ledger Green",
+        "canonical": "#21775f",
+        "tonalRamp": [
+          "#000f09",
+          "#00291e",
+          "#004635",
+          "#00654e",
+          "#2f826a",
+          "#50a187",
+          "#70c1a6",
+          "#beffe7"
+        ]
+      },
+      "positive-surface": {
+        "role": "positive",
+        "displayName": "Pale Ledger Green",
+        "canonical": "#e5f3ed",
+        "tonalRamp": [
+          "#050d0a",
+          "#1a2420",
+          "#323d39",
+          "#4d5853",
+          "#697570",
+          "#86938d",
+          "#a4b2ac",
+          "#e5f2ec"
+        ]
+      },
+      "negative": {
+        "role": "negative",
+        "displayName": "Muted Brick Red",
+        "canonical": "#a64e49",
+        "tonalRamp": [
+          "#1f0001",
+          "#470005",
+          "#6b1718",
+          "#8b3632",
+          "#ab534e",
+          "#cd716a",
+          "#ef9088",
+          "#ffe9e6"
+        ]
+      },
+      "negative-surface": {
+        "role": "negative",
+        "displayName": "Pale Error Surface",
+        "canonical": "#f7e9e6",
+        "tonalRamp": [
+          "#110907",
+          "#291f1d",
+          "#423835",
+          "#5e5250",
+          "#7b6e6c",
+          "#998c89",
+          "#b8aba8",
+          "#f8ebe8"
+        ]
+      },
+      "nav-surface": {
+        "role": "neutral",
+        "displayName": "Deep Petrol Navigation",
+        "canonical": "#112732",
+        "tonalRamp": [
+          "#000d16",
+          "#0e252f",
+          "#283e4a",
+          "#425965",
+          "#5e7683",
+          "#7b93a1",
+          "#99b2c0",
+          "#dcf3ff"
+        ]
+      },
+      "nav-ink": {
+        "role": "neutral",
+        "displayName": "Navigation Ice Text",
+        "canonical": "#e9f1f3",
+        "tonalRamp": [
+          "#070c0d",
+          "#1d2324",
+          "#353c3d",
+          "#505758",
+          "#6c7375",
+          "#899192",
+          "#a8afb1",
+          "#e8f0f2"
+        ]
+      },
+      "nav-muted": {
+        "role": "neutral",
+        "displayName": "Navigation Muted Text",
+        "canonical": "#a9b8bd",
+        "tonalRamp": [
+          "#030d10",
+          "#182428",
+          "#303d41",
+          "#4b585c",
+          "#667479",
+          "#849297",
+          "#a2b1b6",
+          "#e3f2f6"
+        ]
+      },
+      "nav-active": {
+        "role": "primary",
+        "displayName": "Navigation Active Petrol",
+        "canonical": "#1b4145",
+        "tonalRamp": [
+          "#000e10",
+          "#00272b",
+          "#1b4145",
+          "#375c61",
+          "#53797d",
+          "#70979c",
+          "#8eb6bb",
+          "#cff7fc"
+        ]
+      },
+      "nav-active-ink": {
+        "role": "primary",
+        "displayName": "Navigation Active Mint",
+        "canonical": "#9fe3d7",
+        "tonalRamp": [
+          "#000f0c",
+          "#002823",
+          "#00453d",
+          "#1b6258",
+          "#3c7f75",
+          "#5b9d93",
+          "#7abdb2",
+          "#bdfef2"
+        ]
+      },
+      "canvas-dark": {
+        "role": "neutral",
+        "displayName": "Deep Petrol Canvas",
+        "canonical": "#10191e",
+        "tonalRamp": [
+          "#050c11",
+          "#1a2328",
+          "#323c42",
+          "#4d575d",
+          "#68737a",
+          "#869198",
+          "#a4b0b7",
+          "#e5f1f7"
+        ]
+      },
+      "surface-dark": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#17252d",
+        "tonalRamp": [
+          "#020d14",
+          "#16242c",
+          "#2e3d45",
+          "#485861",
+          "#64747e",
+          "#81929c",
+          "#a0b1bb",
+          "#e0f2fc"
+        ]
+      },
+      "surface-muted-dark": {
+        "role": "neutral",
+        "displayName": "Night Muted Surface",
+        "canonical": "#1b2b33",
+        "tonalRamp": [
+          "#010d14",
+          "#14242c",
+          "#2d3d46",
+          "#475861",
+          "#63757e",
+          "#80929c",
+          "#9eb1bc",
+          "#dff2fc"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Pale Ice Text",
+        "canonical": "#e7eff1",
+        "tonalRamp": [
+          "#070c0d",
+          "#1d2324",
+          "#353c3d",
+          "#505758",
+          "#6c7375",
+          "#899192",
+          "#a8afb1",
+          "#e8f0f2"
+        ]
+      },
+      "muted-ink-dark": {
+        "role": "neutral",
+        "displayName": "Night Muted Text",
+        "canonical": "#b4c2c7",
+        "tonalRamp": [
+          "#040d10",
+          "#192427",
+          "#313d41",
+          "#4b585c",
+          "#677479",
+          "#849297",
+          "#a3b1b6",
+          "#e3f1f6"
+        ]
+      },
+      "line-dark": {
+        "role": "neutral",
+        "displayName": "Night Divider",
+        "canonical": "#2c3e46",
+        "tonalRamp": [
+          "#010d14",
+          "#13242c",
+          "#2c3e46",
+          "#465961",
+          "#62757e",
+          "#7f939c",
+          "#9db2bb",
+          "#def2fc"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Light Petrol Turquoise",
+        "canonical": "#53c3b5",
+        "tonalRamp": [
+          "#000f0c",
+          "#002824",
+          "#00453e",
+          "#00635a",
+          "#008478",
+          "#2ca496",
+          "#53c3b5",
+          "#b8fff4"
+        ]
+      },
+      "accent-hover-dark": {
+        "role": "primary",
+        "displayName": "Bright Petrol Hover",
+        "canonical": "#8be0d4",
+        "tonalRamp": [
+          "#000f0c",
+          "#002824",
+          "#00453e",
+          "#00635b",
+          "#278277",
+          "#4aa095",
+          "#6bc0b4",
+          "#b8fff4"
+        ]
+      },
+      "accent-soft-dark": {
+        "role": "primary",
+        "displayName": "Night Petrol Tint",
+        "canonical": "#183a39",
+        "tonalRamp": [
+          "#000e0e",
+          "#042727",
+          "#1f4140",
+          "#3a5c5b",
+          "#567978",
+          "#739796",
+          "#92b6b5",
+          "#d3f7f5"
+        ]
+      },
+      "accent-ink-dark": {
+        "role": "neutral",
+        "displayName": "Dark Accent Text",
+        "canonical": "#102127",
+        "tonalRamp": [
+          "#010d13",
+          "#13242a",
+          "#2c3e44",
+          "#465960",
+          "#62757c",
+          "#7f939b",
+          "#9db2ba",
+          "#def3fa"
+        ]
+      },
+      "positive-dark": {
+        "role": "positive",
+        "displayName": "Night Ledger Green",
+        "canonical": "#69d1a3",
+        "tonalRamp": [
+          "#000f07",
+          "#00291a",
+          "#00462f",
+          "#006645",
+          "#02865d",
+          "#39a57a",
+          "#5dc598",
+          "#c1ffe0"
+        ]
+      },
+      "positive-surface-dark": {
+        "role": "positive",
+        "displayName": "Night Positive Surface",
+        "canonical": "#193a32",
+        "tonalRamp": [
+          "#000f0b",
+          "#052821",
+          "#214239",
+          "#3c5d54",
+          "#587a70",
+          "#75988e",
+          "#93b7ad",
+          "#d4f8ed"
+        ]
+      },
+      "negative-dark": {
+        "role": "negative",
+        "displayName": "Night Muted Red",
+        "canonical": "#f08c84",
+        "tonalRamp": [
+          "#1f0001",
+          "#470005",
+          "#6d1315",
+          "#8d3330",
+          "#ae514b",
+          "#d06f68",
+          "#f28e86",
+          "#ffe9e6"
+        ]
+      },
+      "negative-surface-dark": {
+        "role": "negative",
+        "displayName": "Night Error Surface",
+        "canonical": "#3e292a",
+        "tonalRamp": [
+          "#160607",
+          "#2f1b1c",
+          "#4a3435",
+          "#664e4f",
+          "#836a6b",
+          "#a28889",
+          "#c1a6a7",
+          "#ffe8e9"
+        ]
+      },
+      "nav-surface-dark": {
+        "role": "neutral",
+        "displayName": "Night Navigation",
+        "canonical": "#0b171d",
+        "tonalRamp": [
+          "#030d12",
+          "#17242a",
+          "#303d44",
+          "#4a585f",
+          "#66747c",
+          "#83929a",
+          "#a1b1b9",
+          "#e2f1fa"
+        ]
+      },
+      "nav-ink-dark": {
+        "role": "neutral",
+        "displayName": "Night Navigation Text",
+        "canonical": "#e8f0f2",
+        "tonalRamp": [
+          "#070c0d",
+          "#1d2324",
+          "#353c3d",
+          "#505758",
+          "#6c7375",
+          "#899192",
+          "#a8afb1",
+          "#e8f0f2"
+        ]
+      },
+      "nav-muted-dark": {
+        "role": "neutral",
+        "displayName": "Night Navigation Muted Text",
+        "canonical": "#a1b1b6",
+        "tonalRamp": [
+          "#030d11",
+          "#172428",
+          "#2f3d41",
+          "#4a585c",
+          "#667579",
+          "#839297",
+          "#a1b1b6",
+          "#e2f2f7"
+        ]
+      },
+      "nav-active-dark": {
+        "role": "primary",
+        "displayName": "Night Active Petrol",
+        "canonical": "#173b3e",
+        "tonalRamp": [
+          "#000e10",
+          "#01272a",
+          "#1d4144",
+          "#395c5f",
+          "#55797c",
+          "#72979a",
+          "#90b6b9",
+          "#d1f7fa"
+        ]
+      },
+      "nav-active-ink-dark": {
+        "role": "primary",
+        "displayName": "Night Active Mint",
+        "canonical": "#9fe3d7",
+        "tonalRamp": [
+          "#000f0c",
+          "#002823",
+          "#00453d",
+          "#1b6258",
+          "#3c7f75",
+          "#5b9d93",
+          "#7abdb2",
+          "#bdfef2"
+        ]
+      },
+      "input-border-light": {
+        "role": "neutral",
+        "displayName": "Light Input Border",
+        "canonical": "#a2b2b8",
+        "tonalRamp": [
+          "#030d11",
+          "#172429",
+          "#2f3d42",
+          "#4a585d",
+          "#65747a",
+          "#839298",
+          "#a1b1b7",
+          "#e2f2f8"
+        ]
+      },
+      "input-border-dark": {
+        "role": "neutral",
+        "displayName": "Dark Input Border",
+        "canonical": "#597079",
+        "tonalRamp": [
+          "#000e14",
+          "#10252c",
+          "#293e46",
+          "#435962",
+          "#5f767f",
+          "#7c949d",
+          "#9ab3bc",
+          "#dbf3fd"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Portfolio Display",
+        "purpose": "Public-home value statement."
+      },
+      "headline": {
+        "displayName": "Workspace Headline",
+        "purpose": "Workspace page titles."
+      },
+      "title": {
+        "displayName": "Authentication Title",
+        "purpose": "Keycloak and grouped-section titles."
+      },
+      "body": {
+        "displayName": "Analytical Body",
+        "purpose": "Explanations, forms, and data labels."
+      },
+      "label": {
+        "displayName": "Compact Data Label",
+        "purpose": "Table headings and compact context."
+      }
+    },
+    "shadows": [
+      {
+        "name": "mobile-drawer",
+        "value": "12px 0 38px #0003",
+        "purpose": "Separate mobile navigation from its backdrop."
+      },
+      {
+        "name": "floating-tooltip",
+        "value": "0 8px 24px #07131a1f",
+        "purpose": "Keep the theme tooltip legible above nearby content."
+      }
+    ],
+    "motion": [
+      {
+        "name": "control-state",
+        "value": "160ms ease",
+        "purpose": "Subtle color and border feedback for controls."
+      },
+      {
+        "name": "mobile-drawer",
+        "value": "220ms cubic-bezier(.2,.75,.25,1)",
+        "purpose": "Open and close the responsive navigation drawer."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "mobile",
+        "value": "520px"
+      },
+      {
+        "name": "compact",
+        "value": "760px"
+      },
+      {
+        "name": "tablet",
+        "value": "850px"
+      },
+      {
+        "name": "wide",
+        "value": "980px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary action with clear hover and keyboard states.",
+      "html": "<button class=\"ds-button-primary\" type=\"button\">Continue</button>",
+      "css": ".ds-button-primary{min-height:39px;padding:9px 14px;border:1px solid var(--accent);border-radius:7px;background:var(--accent);color:var(--accent-ink);font:600 14px \"IBM Plex Sans\",sans-serif;cursor:pointer;transition:background-color 160ms ease,border-color 160ms ease}.ds-button-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}.ds-button-primary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}"
+    },
+    {
+      "name": "Prominent Sign-in Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Full-width public entry action.",
+      "html": "<button class=\"ds-button-sign-in\" type=\"button\">Sign in</button>",
+      "css": ".ds-button-sign-in{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;padding:12px 17px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:var(--accent-ink);font:600 14px \"IBM Plex Sans\",sans-serif;cursor:pointer;transition:background-color 160ms ease}.ds-button-sign-in:hover{background:var(--accent-hover)}.ds-button-sign-in:focus-visible{outline:3px solid var(--accent);outline-offset:3px}"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "text-field",
+      "description": "Labeled form control with visible focus.",
+      "html": "<label class=\"ds-field\"><span>Portfolio name</span><input type=\"text\" placeholder=\"Long-term portfolio\"></label>",
+      "css": ".ds-field{display:grid;gap:8px;color:var(--text);font:600 12px \"IBM Plex Sans\",sans-serif}.ds-field input{min-height:41px;padding:8px 10px;border:1px solid var(--input-border);border-radius:7px;background:var(--surface);color:var(--text);font:400 14px \"IBM Plex Sans\",sans-serif}.ds-field input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.ds-field input::placeholder{color:var(--muted)}"
+    },
+    {
+      "name": "Workspace Panel",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat bordered surface for one related workflow.",
+      "html": "<article class=\"ds-panel\"><h3>Portfolio activity</h3><p>Review sourced changes and reference dates.</p></article>",
+      "css": ".ds-panel{padding:21px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font-family:\"IBM Plex Sans\",sans-serif}.ds-panel h3{margin:0 0 12px;font-size:18px;font-weight:650;letter-spacing:-.025em}.ds-panel p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}"
+    },
+    {
+      "name": "Active Navigation Link",
+      "kind": "nav",
+      "refersTo": "workspace-navigation",
+      "description": "URL-derived active state in the petrol workspace rail.",
+      "html": "<nav aria-label=\"Portfolio navigation\"><a class=\"ds-nav-link\" href=\"#overview\" aria-current=\"page\">Overview</a></nav>",
+      "css": ".ds-nav-link{display:flex;min-height:43px;align-items:center;padding:8px 10px;border-radius:7px;color:var(--nav-muted);font:560 13px \"IBM Plex Sans\",sans-serif;text-decoration:none;transition:background-color 160ms ease,color 160ms ease}.ds-nav-link[aria-current=\"page\"]{background:var(--nav-active-bg);color:var(--nav-active-text);font-weight:680}.ds-nav-link:focus-visible{outline:3px solid #7bd7cb;outline-offset:2px}"
+    },
+    {
+      "name": "Incomplete Data Status",
+      "kind": "custom",
+      "refersTo": "status-incomplete",
+      "description": "Text-led warning that preserves unavailable financial values.",
+      "html": "<p class=\"ds-status\" role=\"status\">Required price data is unavailable; the total is incomplete.</p>",
+      "css": ".ds-status{margin:0;padding:10px 12px;border:1px solid var(--negative);border-radius:6px;background:var(--negative-bg);color:var(--negative);font:400 13px/1.55 \"IBM Plex Sans\",sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Portfolio Decision Center",
+    "overview": "Atlas Portfolio makes the evidence behind an investment decision easy to inspect: portfolio activity, dated data, reconciliation, and a hypothetical trade sit in one clear workflow. Its voice is analytical and technical, serving investors and analysts equally. The Atlas Core identity should feel calm and specific to portfolio work, without generic fintech decoration or unsupported performance claims.\n\nUse the same Atlas mark and self-hosted IBM Plex Sans in the web application and Keycloak login. Keep the interface localized in en-US, pt-BR, and es; tell users when a value or example is fictional or hypothetical.",
+    "keyCharacteristics": [
+      "Evidence is visible beside the value or result it supports.",
+      "The petrol turquoise accent is purposeful and restrained.",
+      "Flat surfaces, fine borders, and precise controls carry the interface.",
+      "Financial data remains readable and tabular across screen sizes."
+    ],
+    "rules": [
+      {
+        "name": "The Evidence Before Accent Rule",
+        "body": "Keep color subordinate to labels, sources, dates, and explicit status text. Positive and negative states use their own semantic colors and never rely on color alone.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numeric Evidence Rule",
+        "body": "Apply tabular numerals to amounts and quantities so values align without changing their precision or meaning.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Surface Rule",
+        "body": "Do not add card shadows to compensate for weak hierarchy; use a clear title, spacing, surface tone, or border.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do put the source, date, version, or limitation near the financial value it qualifies.",
+      "Do use IBM Plex Sans and the semantic light/dark palette for new product surfaces.",
+      "Do preserve visible keyboard focus, reduced-motion behavior, and responsive table alternatives.",
+      "Do keep all user-facing copy in the en-US, pt-BR, and es catalogs."
+    ],
+    "donts": [
+      "Don't invent returns, market coverage, customer proof, or investment performance claims.",
+      "Don't make a hypothetical trade look like a confirmed ledger transaction.",
+      "Don't rely on color alone to identify success, failure, or incomplete data.",
+      "Don't add generic fintech gradients, decorative card shadows, or small uppercase kickers above headings."
+    ]
+  }
+}

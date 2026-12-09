@@ -12,14 +12,12 @@ import { api, ApiError, localizedError } from "../shared/api/client";
 import type { Locale, Messages } from "../shared/i18n/config";
 import { portfolioPath } from "../shared/routes/portfolios";
 import { decimalParts, formatDateLabel, formatMoneyLabel } from "../shared/ui/format";
-import { SkeletonFields, SkeletonHeading, SkeletonMetrics, SkeletonTable } from "../shared/ui/skeleton";
+import { SkeletonFields, SkeletonHeading, SkeletonMetrics, SkeletonTable, skeletonBarClass, skeletonCardBodyClass, skeletonCardClass, skeletonCardHeadingClass } from "../shared/ui/skeleton";
 import { ActivePortfolioProvider, type Asset } from "./active-portfolio";
 import { getSession, signOut as endSession, type Session } from "./session-api";
 import { useWorkspaceHeaderPublisher, type WorkspaceHeaderInfo } from "./workspace-header-context";
 
 type Copy = Messages["app"];
-type Introduction = Pick<Messages, "headline" | "intro" | "environment">;
-
 function portfolioIdFromPath(pathname: string) {
   const segments = pathname.split("/").filter(Boolean);
   return segments[0] === "portfolios" && segments.length > 1 ? segments[1] : "";
@@ -50,58 +48,86 @@ function NavigationIcon({ name }: { name: string }) {
   return <svg className="navigation-icon" {...shared}>{paths[name] ?? paths.overview}</svg>;
 }
 
-function WorkspaceMark() {
-  return (
-    <svg className="atlas-mark" viewBox="0 0 36 36" aria-hidden="true">
-      <path d="M18 3 33 30H3L18 3Z" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinejoin="round" />
-      <path d="m10 23 5-7 4 4 7-9" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="26" cy="11" r="2" fill="currentColor" />
-    </svg>
-  );
-}
-
 type SkeletonPage = "portfolios" | "overview" | "activity" | "returns" | "simulation" | "reports" | "imports" | "reconciliation";
+const loadingCopyByPage: Record<SkeletonPage, keyof Copy> = {
+  portfolios: "loadingPortfolios",
+  overview: "loadingOverview",
+  activity: "loadingActivity",
+  returns: "loadingReturns",
+  simulation: "loadingSimulation",
+  reports: "loadingReports",
+  imports: "loadingImports",
+  reconciliation: "loadingReconciliation",
+};
 
 function PageSkeleton({ page, detail = false }: { page: SkeletonPage; detail?: boolean }) {
+  const cardHeading = (
+    <div className={skeletonCardHeadingClass}>
+      <i className={`${skeletonBarClass} h-2.5 w-[135px]`} />
+      <b className={`${skeletonBarClass} h-2 w-14`} />
+    </div>
+  );
+  const listRows = (count: number) => Array.from({ length: count }, (_, index) => (
+    <div className="page-skeleton-list-row flex min-h-[46px] items-center gap-3 border-b border-line px-px pb-[11px]" key={index}>
+      <i className={`${skeletonBarClass} h-[30px] w-[30px] shrink-0 rounded-full`} />
+      <span className={`${skeletonBarClass} h-[9px] w-[min(380px,55%)]`} />
+      <b className={`${skeletonBarClass} ml-auto h-2 w-[75px]`} />
+    </div>
+  ));
+  const reportManifest = (count: number) => (
+    <div className="page-skeleton-report-manifest grid grid-cols-2 gap-x-[18px] gap-y-[13px] max-[760px]:grid-cols-1">
+      {Array.from({ length: count }, (_, index) => (
+        <div className="grid gap-2 border-b border-line pb-[11px]" key={index}>
+          <i className={`${skeletonBarClass} h-[7px] w-[35%]`} />
+          <span className={`${skeletonBarClass} h-[9px] w-[76%]`} />
+        </div>
+      ))}
+    </div>
+  );
+  const contentCardClass = `${skeletonCardClass} ${skeletonCardBodyClass} page-skeleton-content-card`;
+  const formCardClass = `${skeletonCardClass} ${skeletonCardBodyClass} page-skeleton-form-card`;
+
   return (
-    <div className="page-skeleton" data-skeleton-page={page} aria-hidden="true">
+    <div className="page-skeleton mx-auto grid w-full max-w-[1200px] content-start gap-[14px] max-[760px]:gap-[10px]" data-skeleton-page={page} aria-hidden="true">
       <SkeletonHeading />
       {page === "portfolios" && <>
-        <div className="page-skeleton-portfolios">
-          <div className="page-skeleton-card page-skeleton-form-card"><div className="page-skeleton-card-heading"><i /><b /></div><SkeletonFields count={2} /></div>
-          <div className="page-skeleton-card page-skeleton-list"><div className="page-skeleton-card-heading"><i /><b /></div>
-            {Array.from({ length: 4 }, (_, index) => <div className="page-skeleton-list-row" key={index}><i /><span /><b /></div>)}
-          </div>
+        <div className="page-skeleton-portfolios grid grid-cols-[5fr_7fr] gap-[14px] max-[760px]:grid-cols-1">
+          <div className={formCardClass}>{cardHeading}<SkeletonFields count={2} columns={1} /></div>
+          <div className={`${skeletonCardClass} ${skeletonCardBodyClass} page-skeleton-list`}>{cardHeading}{listRows(4)}</div>
         </div>
       </>}
       {page === "overview" && <>
         <SkeletonMetrics />
-        <div className="page-skeleton-card page-skeleton-content-card"><div className="page-skeleton-card-heading"><i /><b /></div><SkeletonTable rows={5} columns={6} /></div>
+        <div className={contentCardClass}>{cardHeading}<SkeletonTable rows={5} columns={6} /></div>
       </>}
       {page === "returns" && <>
         <SkeletonMetrics />
-        <div className="page-skeleton-card page-skeleton-content-card"><div className="page-skeleton-card-heading"><i /><b /></div><SkeletonTable rows={5} columns={4} /></div>
+        <div className={contentCardClass}>{cardHeading}<SkeletonTable rows={5} columns={4} /></div>
       </>}
       {page === "activity" && <>
-        <div className="page-skeleton-card page-skeleton-form-card"><div className="page-skeleton-card-heading"><i /><b /></div><SkeletonFields count={5} /></div>
-        <div className="page-skeleton-card page-skeleton-content-card"><div className="page-skeleton-card-heading"><i /><b /></div><SkeletonTable rows={6} columns={8} /></div>
+        <div className={formCardClass}>{cardHeading}<SkeletonFields count={5} /></div>
+        <div className={contentCardClass}>{cardHeading}<SkeletonTable rows={6} columns={8} /></div>
       </>}
       {page === "simulation" && <>
-        <div className="page-skeleton-card page-skeleton-form-card"><div className="page-skeleton-card-heading"><i /><b /></div><SkeletonFields count={4} /></div>
-        {detail && <div className="page-skeleton-card page-skeleton-content-card page-skeleton-result"><div className="page-skeleton-card-heading"><i /><b /></div><SkeletonMetrics count={3} /><SkeletonTable rows={4} columns={3} /></div>}
+        <div className={formCardClass}>{cardHeading}<SkeletonFields count={4} /></div>
+        {detail && <div className={`${contentCardClass} page-skeleton-result`}>{cardHeading}<SkeletonMetrics count={3} columns={2} /><SkeletonTable rows={4} columns={3} /></div>}
       </>}
       {page === "reports" && (detail
-        ? <div className="page-skeleton-card page-skeleton-content-card"><div className="page-skeleton-card-heading"><i /><b /></div><div className="page-skeleton-report-manifest">{Array.from({ length: 7 }, (_, index) => <div key={index}><i /><span /></div>)}</div></div>
-        : <div className="page-skeleton-card page-skeleton-report-link"><i /><span /><b /></div>)}
+        ? <div className={contentCardClass}>{cardHeading}{reportManifest(7)}</div>
+        : <div className={`${skeletonCardClass} page-skeleton-report-link grid grid-cols-[1fr_auto] items-center gap-3`}>
+            <i className={`${skeletonBarClass} h-2.5 w-[min(360px,70%)]`} />
+            <span className={`${skeletonBarClass} col-start-1 row-start-2 h-2 w-[min(560px,95%)]`} />
+            <b className={`${skeletonBarClass} col-start-2 row-span-2 row-start-1 h-9 w-[118px] rounded-lg`} />
+          </div>)}
       {page === "imports" && (detail
-        ? <div className="page-skeleton-card page-skeleton-content-card"><SkeletonMetrics count={4} /><SkeletonTable rows={6} columns={10} /></div>
+        ? <div className={contentCardClass}><SkeletonMetrics count={4} /><SkeletonTable rows={6} columns={10} /></div>
         : <>
-            <div className="page-skeleton-card page-skeleton-form-card"><div className="page-skeleton-card-heading"><i /><b /></div><SkeletonFields count={1} /></div>
-            <div className="page-skeleton-card page-skeleton-content-card"><div className="page-skeleton-card-heading"><i /><b /></div><SkeletonTable rows={4} columns={4} /></div>
+            <div className={formCardClass}>{cardHeading}<SkeletonFields count={1} /></div>
+            <div className={contentCardClass}>{cardHeading}<SkeletonTable rows={4} columns={4} /></div>
           </>)}
       {page === "reconciliation" && <>
-        <div className="page-skeleton-card page-skeleton-form-card"><SkeletonMetrics count={1} /><SkeletonFields count={2} /></div>
-        <div className="page-skeleton-card page-skeleton-list">{Array.from({ length: 3 }, (_, index) => <div className="page-skeleton-list-row" key={index}><i /><span /><b /></div>)}</div>
+        <div className={formCardClass}><SkeletonMetrics count={1} /><SkeletonFields count={2} /></div>
+        <div className={`${skeletonCardClass} ${skeletonCardBodyClass} page-skeleton-list`}>{listRows(3)}</div>
       </>}
     </div>
   );
@@ -117,31 +143,9 @@ function reportJobIdFromPath(pathname: string) {
   return segments[0] === "portfolios" && segments[2] === "reports" ? segments[3] ?? "" : "";
 }
 
-function routeHeadingId(pathname: string) {
-  switch (sectionFromPath(pathname)) {
-    case "":
-      return portfolioIdFromPath(pathname) ? "valuation-heading" : "portfolio-list-heading";
-    case "activity":
-      return "activity-heading";
-    case "imports":
-      return "import-heading";
-    case "reconciliation":
-      return "reconciliation-heading";
-    case "returns":
-      return "returns-heading";
-    case "simulation":
-      return "simulation-heading";
-    case "reports":
-      return "reports-heading";
-    default:
-      return "portfolio-unavailable-heading";
-  }
-}
-
-export default function PortfolioApp({ children, copy, introduction, hideValues, locale }: { children: ReactNode; copy: Copy; introduction: Introduction; hideValues: boolean; locale: Locale }) {
+export default function PortfolioApp({ children, copy, hideValues, locale }: { children: ReactNode; copy: Copy; hideValues: boolean; locale: Locale }) {
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
-  const firstPathname = useRef(pathname);
   const routeGeneration = useRef(0);
   if (pathnameRef.current !== pathname) routeGeneration.current += 1;
   pathnameRef.current = pathname;
@@ -163,6 +167,7 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
     : routeSection === "imports" ? "imports"
     : routeSection === "reconciliation" ? "reconciliation"
     : "overview";
+  const loadingLabel = copy[loadingCopyByPage[skeletonPage]];
   const [session, setSession] = useState<Session | null>(null);
   const [csrf, setCsrf] = useState("");
   const [portfolios, setPortfolios] = useState<Portfolio[]>([]);
@@ -177,8 +182,6 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
   const [selectedId, setSelectedId] = useState("");
   const selectedPortfolioId = useRef("");
   const activePortfolioRequest = useRef(0);
-  const focusSignInAfterSignOut = useRef(false);
-  const signInHeadingRef = useRef<HTMLHeadingElement>(null);
   const [dashboard, setDashboard] = useState<Dashboard | null>(null);
   const [readRevision, setReadRevision] = useState(0);
   const [selectedLoading, setSelectedLoading] = useState(false);
@@ -192,6 +195,7 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
   const mobileSidebarRef = useRef<HTMLElement>(null);
   const mobileCloseButtonRef = useRef<HTMLButtonElement>(null);
+  const mobileNavigationPathRef = useRef(pathname);
   const routeSelectionPending = Boolean(
     routePortfolioId
     && !routePortfolioUnavailable
@@ -242,8 +246,18 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
     };
   }, [mobileNavigationOpen]);
 
+  useEffect(() => {
+    if (!mobileNavigationOpen) {
+      mobileNavigationPathRef.current = pathname;
+      return;
+    }
+    if (mobileNavigationPathRef.current === pathname) return;
+    mobileNavigationPathRef.current = pathname;
+    setMobileNavigationOpen(false);
+    mobileMenuButtonRef.current?.focus();
+  }, [mobileNavigationOpen, pathname]);
+
   const expireSession = useCallback(() => {
-    focusSignInAfterSignOut.current = true;
     sessionGeneration.current += 1;
     portfolioListRequest.current += 1;
     setSession({ authenticated: false, csrf_token: "" });
@@ -264,6 +278,8 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
     setMobileNavigationOpen(false);
     setNotice("");
     setDashboard(null);
+    const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.replace(`/?return_to=${encodeURIComponent(returnTo)}`);
   }, []);
 
   function selectPortfolio(portfolioId: string) {
@@ -374,14 +390,21 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
     getSession()
       .then((result) => {
         if (!active) return;
+        if (!result.authenticated) {
+          active = false;
+          const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+          window.location.replace(`/?return_to=${encodeURIComponent(returnTo)}`);
+          return;
+        }
         setSession(result);
         setCsrf(result.csrf_token);
-        if (result.authenticated) return refreshPortfolios();
+        return refreshPortfolios();
       })
-      .catch((reason) => {
+      .catch(() => {
         if (!active) return;
-        if (reason instanceof ApiError && reason.status === 401) expireSession();
-        setError(localizedError(reason, copyRef.current));
+        active = false;
+        const returnTo = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+        window.location.replace(`/?return_to=${encodeURIComponent(returnTo)}`);
       })
       .finally(() => active && setLoading(false));
     return () => { active = false; };
@@ -430,45 +453,6 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
   useEffect(() => {
     if (session?.authenticated && selectedId) void refreshSelected(selectedId, true);
   }, [session?.authenticated, selectedId, refreshSelected]);
-
-  useEffect(() => {
-    if (!session?.authenticated || loading || pathname === "/" || !portfolioListReady) return;
-    if (routeSelectionPending || (routePortfolioId && !routePortfolioUnavailable && selectedLoading)) return;
-
-    const headingId = routePortfolioUnavailable ? "portfolio-unavailable-heading" : routeHeadingId(pathname);
-    const heading = document.getElementById(headingId);
-    if (!heading) return;
-    const storageKey = "atlas-workspace-route";
-    try {
-      const previousPathname = window.sessionStorage.getItem(storageKey);
-      if (previousPathname === null) {
-        const initialPath = firstPathname.current === "/" ? "/portfolios" : firstPathname.current;
-        window.sessionStorage.setItem(storageKey, initialPath);
-        if (initialPath === pathname) return;
-      }
-      if (previousPathname === pathname) return;
-    } catch {
-      // Route focus should not depend on storage being available.
-    }
-    const frame = window.requestAnimationFrame(() => {
-      if (!heading.isConnected || pathnameRef.current !== pathname) return;
-      heading.focus({ preventScroll: true });
-      heading.scrollIntoView({ block: "start" });
-      try {
-        window.sessionStorage.setItem(storageKey, pathname);
-      } catch {
-        // Focus has already moved.
-      }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [loading, pathname, portfolioListReady, routePortfolioId, routePortfolioUnavailable, routeSelectionPending, selectedLoading, session?.authenticated]);
-
-  useEffect(() => {
-    if (!session?.authenticated && focusSignInAfterSignOut.current) {
-      signInHeadingRef.current?.focus();
-      focusSignInAfterSignOut.current = false;
-    }
-  }, [session?.authenticated]);
 
   async function submitPortfolio(body: CreatePortfolio): Promise<boolean> {
     const generation = sessionGeneration.current;
@@ -586,7 +570,7 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
         {navigationItems.map((item) => (
           <li key={item.label}>
             {item.href
-              ? <Link className="workspace-navigation-link" href={item.href} aria-current={item.active ? "page" : undefined} onClick={() => setMobileNavigationOpen(false)}><NavigationIcon name={item.icon} /><span>{item.label}</span></Link>
+              ? <Link className="workspace-navigation-link" href={item.href} aria-current={item.active ? "page" : undefined} onClick={() => { setMobileNavigationOpen(false); mobileMenuButtonRef.current?.focus(); }}><NavigationIcon name={item.icon} /><span>{item.label}</span></Link>
               : <span className="workspace-navigation-link is-disabled" aria-disabled="true"><NavigationIcon name={item.icon} /><span>{item.label}</span></span>}
           </li>
         ))}
@@ -622,10 +606,6 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
           role={mobileNavigationOpen ? "dialog" : undefined}
           aria-modal={mobileNavigationOpen ? true : undefined}
         >
-          <Link className="workspace-brand" href="/portfolios" aria-label={copy.atlasHome} onClick={() => setMobileNavigationOpen(false)}>
-            <WorkspaceMark /><span>atlas<span>.</span></span>
-          </Link>
-          <div className="sidebar-section-label">{copy.workspace}</div>
           {workspaceNavigation}
           <div className="sidebar-account-area">
             {sidebarAccount}
@@ -642,40 +622,22 @@ export default function PortfolioApp({ children, copy, introduction, hideValues,
     );
   }
 
-  if (loading || (pathname === "/" && session?.authenticated)) {
+  if (loading || !session?.authenticated) {
     return (
-      <section className="loading-layout" aria-busy="true" aria-label={copy.loading}>
-        <p className="sr-only" role="status">{copy.loading}</p>
-        <aside className="loading-sidebar" aria-hidden="true">
-          <div className="loading-brand"><WorkspaceMark /></div>
-          <span className="loading-sidebar-label" />
-          <div className="loading-navigation-items">
-            {Array.from({ length: 7 }, (_, index) => <i className={index === 1 ? "is-current" : undefined} key={index}><b /><span /></i>)}
+      <section className="loading-layout grid min-h-[calc(100vh-70px)] w-full max-w-none grid-cols-[246px_minmax(0,1fr)] m-0 bg-canvas p-0 max-[980px]:grid-cols-[226px_minmax(0,1fr)] max-[760px]:block max-[760px]:min-h-[calc(100vh-62px)]" aria-busy="true" aria-label={loadingLabel}>
+        <p className="sr-only" role="status">{loadingLabel}</p>
+        <aside className="loading-sidebar fixed z-10 top-[70px] bottom-0 left-0 flex w-[246px] flex-col bg-nav-bg px-[13px] pt-5 pb-[14px] max-[980px]:w-[226px] max-[760px]:hidden" aria-hidden="true">
+          <div className="loading-navigation-items grid gap-[5px]">
+            {Array.from({ length: 7 }, (_, index) => <i className={`flex h-[42px] items-center gap-3 rounded-[7px] px-[10px] ${index === 1 ? "is-current bg-[#ffffff12]" : ""}`} key={index}><b className="h-4 w-4 shrink-0 rounded-[5px] bg-[#ffffff27]" /><span className="h-2 w-[92px] max-w-[68%] rounded-[5px] bg-[#ffffff2b]" /></i>)}
           </div>
-          <div className="loading-account"><i /><span /><b /></div>
+          <div className="loading-account mt-auto flex items-center gap-[9px] border-t border-[#ffffff20] px-[2px] pt-[14px]"><i className="h-8 w-8 shrink-0 rounded-full bg-[#ffffff30]" /><span className="h-2 w-[98px] rounded-[5px] bg-[#ffffff2b]" /><b className="ml-auto h-[29px] w-[42px] rounded-[7px] border border-[#ffffff2b]" /></div>
         </aside>
-        <div className="loading-main">
-          <div className="loading-content"><PageSkeleton page={skeletonPage} detail={Boolean(routeImportBatchId || routeReportJobId || routeSimulationJobId)} /></div>
+        <div className="loading-main col-start-2 min-w-0 px-[clamp(16px,2.2vw,32px)] pt-[25px] pb-10 max-[760px]:col-start-1 max-[760px]:px-4 max-[760px]:pt-5 max-[760px]:pb-8 max-[520px]:px-3">
+          <div className="loading-content mx-auto w-full max-w-[1200px]"><PageSkeleton page={skeletonPage} detail={Boolean(routeImportBatchId || routeReportJobId || routeSimulationJobId)} /></div>
         </div>
       </section>
     );
   }
-  if (!session?.authenticated) {
-    return (
-      <section className="signin-card" aria-labelledby="signin-heading">
-        <p className="eyebrow">{copy.atlasDemo}</p>
-        <h1>{introduction.headline}</h1>
-        <p className="intro">{introduction.intro}</p>
-        <p className="note">{introduction.environment}</p>
-        <h2 ref={signInHeadingRef} id="signin-heading" tabIndex={-1}>{copy.notSignedIn}</h2>
-        <a className="button-link" href="http://localhost:8000/auth/login">{copy.signIn}</a>
-        <p className="demo-accounts">{copy.demoAccounts}</p>
-        {error && <p role="alert" className="error-message">{error}</p>}
-      </section>
-    );
-  }
-
-
   if (portfolioListError && !portfolioListReady) {
     return renderWorkspace(null);
   }

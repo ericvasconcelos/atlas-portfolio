@@ -117,7 +117,6 @@ export function ActivityScreen({ portfolioId }: { portfolioId: string }) {
   return (
     <>
           <article className="panel entry-panel">
-            <p className="eyebrow">{copy.activity}</p>
             <h1 id="activity-heading" tabIndex={-1}>{copy.activity}</h1>
             <div id="transaction-form" tabIndex={-1}>
               <h2 id="entry-heading">{copy.recordTransaction}</h2>
@@ -185,7 +184,6 @@ export function ActivityScreen({ portfolioId }: { portfolioId: string }) {
           </article>
 
           <article className="panel history-panel">
-            <p className="eyebrow">{copy.ledger}</p>
             <h2 id="activity-table-heading">{copy.completeActivity}</h2>
             <div className="table-scroll" role="region" aria-label={copy.completeActivity} tabIndex={0}>
               <table aria-labelledby="activity-table-heading">

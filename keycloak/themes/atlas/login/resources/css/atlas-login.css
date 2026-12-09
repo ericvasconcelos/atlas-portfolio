@@ -1,20 +1,42 @@
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../fonts/ibm-plex-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
-  color-scheme: light;
-  --atlas-ink: #202c28;
-  --atlas-muted: #56665d;
-  --atlas-border: #d8ddd6;
-  --atlas-accent: #365c41;
-  --atlas-accent-hover: #294b34;
-  --atlas-surface: #fffefa;
+  color-scheme: light dark;
+  --atlas-ink: #172b36;
+  --atlas-muted: #526872;
+  --atlas-border: #e0e8ea;
+  --atlas-input-border: #a2b2b8;
+  --atlas-accent: #0e817a;
+  --atlas-accent-hover: #09655f;
+  --atlas-accent-ink: #ffffff;
+  --atlas-surface: #ffffff;
+  --atlas-canvas: #f2f6f7;
+  --atlas-negative: #a64e49;
+  --atlas-negative-bg: #f7e9e6;
   --keycloak-card-top-color: var(--atlas-accent);
 }
 
 #keycloak-bg {
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at 14% 8%, rgb(140 170 114 / 14%), transparent 34%),
-    #f5f4ef;
+  background: var(--atlas-canvas);
   color: var(--atlas-ink);
+  font-family: "IBM Plex Sans", sans-serif;
 }
 
 .pf-v5-c-login {
@@ -24,9 +46,9 @@
 }
 
 .pf-v5-c-login__container {
-  width: min(100%, 27rem);
+  width: min(100%, 29rem);
   padding: 0;
-  grid-template-columns: minmax(0, 27rem);
+  grid-template-columns: minmax(0, 29rem);
   grid-template-areas:
     "header"
     "main";
@@ -38,10 +60,13 @@
 }
 
 #kc-header-wrapper {
+  min-height: 66px;
+  padding-top: 60px;
+  background: url("../img/atlas-mark.svg") no-repeat center top / 48px 48px;
   color: var(--atlas-ink) !important;
   font-size: 24px;
-  font-weight: 750;
-  letter-spacing: -0.055em;
+  font-weight: 700;
+  letter-spacing: -0.035em;
   line-height: 1.2;
   text-align: center;
   text-transform: none;
@@ -51,26 +76,26 @@
 .pf-v5-c-login__main {
   overflow: hidden;
   border: 1px solid var(--atlas-border);
-  border-radius: 10px;
+  border-radius: 16px;
   background: var(--atlas-surface);
-  box-shadow: 0 18px 48px rgb(32 44 40 / 8%);
+
 }
 
 .pf-v5-c-login__main-header {
-  border-top: 4px solid var(--atlas-accent);
+  border-top: 3px solid var(--atlas-accent);
   background: var(--atlas-surface);
   grid-template-columns: minmax(0, 1fr);
-  padding: 26px 28px 0;
+  padding: 30px 32px 0;
 }
 
 .pf-v5-c-login__main-body {
   background: var(--atlas-surface);
-  padding: 18px 28px 28px;
+  padding: 20px 32px 32px;
 }
 
 #kc-page-title {
   color: var(--atlas-ink);
-  font-size: 25px;
+  font-size: 24px;
   font-weight: 600;
   letter-spacing: -0.035em;
   line-height: 1.2;
@@ -84,8 +109,8 @@
 .pf-v5-c-form-control {
   --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--atlas-accent);
 
-  border-color: #738277;
-  border-radius: 5px;
+  border-color: var(--atlas-input-border);
+  border-radius: 7px;
   background: var(--atlas-surface);
 }
 
@@ -107,9 +132,9 @@
 
 .pf-v5-c-button.pf-m-primary {
   border-color: var(--atlas-accent);
-  border-radius: 5px;
+  border-radius: 7px;
   background: var(--atlas-accent);
-  color: #fff;
+  color: var(--atlas-accent-ink);
   font-weight: 650;
 }
 
@@ -136,9 +161,52 @@ a:hover {
 }
 
 .pf-v5-c-alert {
-  border-inline-start-color: #7d3e34;
-  background: #f4e9e4;
-  color: #542b25;
+  border-inline-start-color: var(--atlas-negative);
+  background: var(--atlas-negative-bg);
+  color: var(--atlas-negative);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-atlas-theme="light"]) {
+    --atlas-ink: #e7eff1;
+    --atlas-muted: #b4c2c7;
+    --atlas-border: #2c3e46;
+    --atlas-input-border: #597079;
+    --atlas-accent: #53c3b5;
+    --atlas-accent-hover: #8be0d4;
+    --atlas-accent-ink: #102127;
+    --atlas-surface: #17252d;
+    --atlas-canvas: #10191e;
+    --atlas-negative: #f08c84;
+    --atlas-negative-bg: #3e292a;
+  }
+
+  :root:not([data-atlas-theme="light"]) #kc-header-wrapper {
+    background-image: url("../img/atlas-mark-dark.svg");
+  }
+}
+
+:root[data-atlas-theme="dark"] {
+  color-scheme: dark;
+  --atlas-ink: #e7eff1;
+  --atlas-muted: #b4c2c7;
+  --atlas-border: #2c3e46;
+  --atlas-input-border: #597079;
+  --atlas-accent: #53c3b5;
+  --atlas-accent-hover: #8be0d4;
+  --atlas-accent-ink: #102127;
+  --atlas-surface: #17252d;
+  --atlas-canvas: #10191e;
+  --atlas-negative: #f08c84;
+  --atlas-negative-bg: #3e292a;
+}
+
+:root[data-atlas-theme="dark"] #kc-header-wrapper {
+  background-image: url("../img/atlas-mark-dark.svg");
+}
+
+:root[data-atlas-theme="light"] {
+  color-scheme: light;
 }
 
 @media (max-width: 480px) {
@@ -147,14 +215,14 @@ a:hover {
   }
 
   .pf-v5-c-login__main-header {
-    padding: 22px 20px 0;
+    padding: 24px 22px 0;
   }
 
   .pf-v5-c-login__main-body {
-    padding: 16px 20px 22px;
+    padding: 17px 22px 25px;
   }
 
   #kc-page-title {
-    font-size: 23px;
+    font-size: 24px;
   }
 }

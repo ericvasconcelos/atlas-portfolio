@@ -2,6 +2,10 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { expectAppUrl } from "./navigation";
 
+test.beforeEach(async ({ page }) => {
+  await page.context().clearCookies({ name: "atlas_session" });
+});
+
 test("explains the synthetic price, FX, fee, and external-flow bridge accessibly", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();

@@ -1,13 +1,13 @@
 import "./style.css";
 import type { Metadata } from "next";
-import { messagesByLocale } from "../shared/i18n/config";
 import { getRequestPreferences } from "../shared/i18n/request-preferences";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const preferences = await getRequestPreferences();
+  const publicOrigin = process.env.WEB_ORIGIN;
   return {
-    title: "Atlas Portfolio",
-    description: messagesByLocale[preferences.locale].metadataDescription,
+    ...(publicOrigin ? { metadataBase: new URL(publicOrigin) } : {}),
+    title: { default: "Atlas Portfolio", template: "%s | Atlas Portfolio" },
+    icons: { icon: "/icon.svg", shortcut: "/icon.svg" },
   };
 }
 

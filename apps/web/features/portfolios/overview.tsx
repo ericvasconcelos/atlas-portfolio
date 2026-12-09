@@ -13,7 +13,6 @@ export function PortfolioOverview({ portfolioId }: { portfolioId: string }) {
   const { currency } = dashboard;
   return (
     <article className="panel metrics-panel overview-panel">
-      <p className="eyebrow">{copy.overview}</p>
       <h1 id="valuation-heading" tabIndex={-1}>{dashboard.portfolio.name}</h1>
       <p className="supporting-copy">{copy.baseCurrency}: {dashboard.currency} · {copy.fictionalDemoData}</p>
       <div className="metric-grid metric-grid-three">

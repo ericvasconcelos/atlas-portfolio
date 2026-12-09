@@ -256,7 +256,6 @@ function ReportDetails({ portfolioId, reportId }: { portfolioId: string; reportI
 
   return (
     <article className="panel report-panel" aria-busy={refreshing || reportSubmitting || isPending(reportJob?.status)}>
-      <p className="eyebrow">{copy.reports}</p>
       <h1 id="reports-heading" tabIndex={-1}>{copy.scenarioReport}</h1>
       <p className="supporting-copy">{copy.reportScope}</p>
       {!reportId && <p><Link className="text-link" href={portfolioPath(portfolioId, "simulation")}>{copy.openSimulation}</Link></p>}
