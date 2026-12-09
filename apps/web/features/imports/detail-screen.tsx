@@ -1,10 +1,15 @@
 "use client";
+import styles from "./feature.module.css";
+import { Alert } from "@/shared/ui/alert";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Table } from "@/shared/ui/table";
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ApiError, localizedError } from "../../shared/api/client";
 import { portfolioPath } from "../../shared/routes/portfolios";
-import { SkeletonTable } from "../../shared/ui/skeleton";
+import { SkeletonTable } from "../../shared/ui/skeleton-compositions";
 import { useActivePortfolio } from "../../workspace/active-portfolio";
 import { confirmImport, readImport, resumeImport, type ImportBatch } from "./api";
 import { importEntryKind, importStatus } from "./labels";
@@ -136,12 +141,12 @@ function ImportDetail({ portfolioId, batchId }: { portfolioId: string; batchId: 
   }
 
   return (
-    <article className="panel import-panel import-detail-panel">
+    <Card as="article" className={`panel import-panel import-detail-panel ${styles.scope}`}>
       <h1 id="import-heading" tabIndex={-1}>{copy.importDetails}</h1>
-      {detailError && <div role="alert" className="error-message">
+      {detailError && <Alert variant="destructive" className="error-message">
         <p>{detailError}</p>
-        <button type="button" onClick={() => setReloadKey((value) => value + 1)}>{copy.retry}</button>
-      </div>}
+        <Button type="button" onClick={() => setReloadKey((value) => value + 1)}>{copy.retry}</Button>
+      </Alert>}
       {detailLoading && !preview && <div className="page-skeleton-inline" aria-hidden="true"><SkeletonTable rows={6} columns={6} /></div>}
       {preview && <>
         <p className="import-state" role="status" aria-live="polite">
@@ -154,7 +159,7 @@ function ImportDetail({ portfolioId, batchId }: { portfolioId: string; batchId: 
           <span>{copy.duplicateRows}: {preview.rows.filter((row) => row.errors?.some((message) => /duplicate/i.test(message))).length}</span>
         </div>
         <div className="table-scroll" role="region" aria-label={copy.importRows} tabIndex={0} aria-busy={detailLoading || processing}>
-          <table>
+          <Table>
             <caption>{copy.importRows}</caption>
             <thead><tr><th scope="col">{copy.row}</th><th scope="col">{copy.externalId}</th><th scope="col">{copy.entryType}</th><th scope="col">{copy.effectiveDate}</th><th scope="col">{copy.amount}</th><th scope="col">{copy.instrument}</th><th scope="col">{copy.quantity}</th><th scope="col">{copy.unitPrice}</th><th scope="col">{copy.fees}</th><th scope="col">{copy.rowOutcome}</th></tr></thead>
             <tbody>{preview.rows.map((row, index) => {
@@ -173,14 +178,14 @@ function ImportDetail({ portfolioId, batchId }: { portfolioId: string; batchId: 
                 <td><strong>{importStatus(row.status ?? "pending", copy)}</strong>{row.errors?.length ? <ul className="row-validation-errors">{row.errors.map((message, messageIndex) => <li key={`${message}-${messageIndex}`}>{message}</li>)}</ul> : null}</td>
               </tr>;
             })}</tbody>
-          </table>
+          </Table>
         </div>
         <div className="page-actions">
-          {preview.can_confirm && <button type="button" disabled={actionPending} onClick={() => void updateBatch("confirm")}>{copy.confirm}</button>}
-          {preview.can_resume && <button type="button" disabled={actionPending} onClick={() => void updateBatch("resume")}>{copy.resume}</button>}
+          {preview.can_confirm && <Button type="button" disabled={actionPending} onClick={() => void updateBatch("confirm")}>{copy.confirm}</Button>}
+          {preview.can_resume && <Button type="button" disabled={actionPending} onClick={() => void updateBatch("resume")}>{copy.resume}</Button>}
           <Link className="text-link" href={portfolioPath(portfolioId, "imports")}>{copy.uploadAnother}</Link>
         </div>
       </>}
-    </article>
+    </Card>
   );
 }

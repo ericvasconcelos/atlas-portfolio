@@ -1,0 +1,56 @@
+.scope {}
+
+@layer components {
+:global(.report-panel button.text-link) {
+min-height: 0; border: 0; border-radius: 0; background: transparent; color: var(--accent-hover); padding: 0; font-size: 13px; font-weight: 650;
+}
+
+:global(.report-panel button.text-link:hover) {
+background: transparent; text-decoration: underline;
+}
+
+:global(.report-panel button.text-link:disabled) {
+color: var(--muted); cursor: wait;
+}
+
+:global(.report-panel) {
+grid-column: 1 / -1;
+}
+
+:global(.report-panel h1) {
+margin: 8px 0 12px; font-family: "IBM Plex Sans", sans-serif; font-size: clamp(34px, 5vw, 50px); font-weight: 400; letter-spacing: -.035em; scroll-margin-top: 24px;
+}
+
+:global(.report-result) {
+margin-top: 28px; border-top: 1px solid var(--line); padding-top: 18px;
+}
+
+:global(.report-manifest) {
+display: grid; gap: 10px; margin: 18px 0;
+}
+
+:global(.report-manifest > div) {
+display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 2fr); gap: 12px; border-bottom: 1px solid var(--line); padding: 8px 0;
+}
+
+:global(.report-manifest dt) {
+color: var(--muted); font-size: 13px; font-weight: 650;
+}
+
+:global(.report-manifest dd) {
+min-width: 0; margin: 0; overflow-wrap: anywhere;
+}
+
+:global(.report-panel h3) {
+margin-top: 22px;
+}
+
+:global(.report-panel code) {
+overflow-wrap: anywhere;
+}
+
+:global(.report-panel button.text-link) {
+color: var(--accent-hover);
+}
+
+}

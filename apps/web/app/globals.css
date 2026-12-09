@@ -1,0 +1,36 @@
+@import "tailwindcss";
+@source "../";
+
+@import "../shared/styles/tokens.css";
+@import "../shared/styles/atlas.css";
+@import "../features/features.css";
+
+@layer base {
+  *,
+  *::before,
+  *::after { box-sizing: border-box; }
+
+  html { width: 100%; min-width: 320px; background: var(--canvas); }
+
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--text);
+    font-family: "IBM Plex Sans", sans-serif;
+  }
+
+  :focus-visible { scroll-margin-block: 1.5rem; }
+}
+
+@keyframes atlas-shimmer {
+  to { background-position: -220% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
+}

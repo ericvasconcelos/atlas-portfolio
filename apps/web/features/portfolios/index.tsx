@@ -1,4 +1,10 @@
 "use client";
+import styles from "./feature.module.css";
+import { Label } from "@/shared/ui/label";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
+import { NativeSelect } from "@/shared/ui/native-select";
 
 import Link from "next/link";
 import { createContext, useContext, type FormEvent } from "react";
@@ -37,20 +43,20 @@ export function PortfolioIndex() {
   return (
     <div className="portfolio-index">
       <h1 id="portfolio-list-heading" tabIndex={-1}>{copy.portfolios}</h1>
-      <article className="panel portfolio-panel">
+      <Card as="article" className={`panel portfolio-panel ${styles.scope}`}>
         <h2 id="portfolio-heading" tabIndex={-1}>{copy.createPortfolio}</h2>
         <form className="stack-form" aria-labelledby="portfolio-heading" onSubmit={submit}>
-          <label htmlFor="portfolio-name">{copy.portfolioName}</label>
-          <input id="portfolio-name" name="name" placeholder={copy.portfolioNamePlaceholder} required minLength={2} maxLength={80} />
-          <label htmlFor="portfolio-currency">{copy.currency}</label>
-          <select id="portfolio-currency" name="base_currency" defaultValue="BRL">
+          <Label htmlFor="portfolio-name">{copy.portfolioName}</Label>
+          <Input id="portfolio-name" name="name" placeholder={copy.portfolioNamePlaceholder} required minLength={2} maxLength={80} />
+          <Label htmlFor="portfolio-currency">{copy.currency}</Label>
+          <NativeSelect id="portfolio-currency" name="base_currency" defaultValue="BRL">
             <option value="BRL">BRL — {copy.brazilianReal}</option>
             <option value="USD">USD — {copy.usDollar}</option>
-          </select>
-          <button type="submit" disabled={busy}>{copy.createPortfolio}</button>
+          </NativeSelect>
+          <Button type="submit" disabled={busy}>{copy.createPortfolio}</Button>
         </form>
-      </article>
-      <article className="panel portfolio-list-panel">
+      </Card>
+      <Card as="article" className="panel portfolio-list-panel">
         <h2>{copy.availablePortfolios}</h2>
         {portfolios.length > 0
           ? <ul className="portfolio-list">
@@ -64,7 +70,7 @@ export function PortfolioIndex() {
               ))}
             </ul>
           : <p className="supporting-copy">{copy.noPortfolio}</p>}
-      </article>
+      </Card>
     </div>
   );
 }

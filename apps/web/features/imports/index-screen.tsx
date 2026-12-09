@@ -1,11 +1,16 @@
 "use client";
+import styles from "./feature.module.css";
+import { Label } from "@/shared/ui/label";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, localizedError } from "../../shared/api/client";
 import { portfolioPath } from "../../shared/routes/portfolios";
-import { SkeletonTable } from "../../shared/ui/skeleton";
+import { SkeletonTable } from "../../shared/ui/skeleton-compositions";
 import { useActivePortfolio } from "../../workspace/active-portfolio";
 import { historyPageSize, previewImport, readImportHistory, type ImportBatchSummary } from "./api";
 import { importStatus } from "./labels";
@@ -87,20 +92,20 @@ export function ImportIndexScreen({ portfolioId }: { portfolioId: string }) {
   }
 
   return (
-    <article className="panel import-panel">
+    <Card as="article" className={`panel import-panel ${styles.scope}`}>
       <h1 id="import-heading" tabIndex={-1}>{copy.uploadCsv}</h1>
       <p className="supporting-copy">{copy.importHelp}</p>
       <form className="stack-form" aria-labelledby="import-heading" onSubmit={createPreview}>
-        <label htmlFor="csv-file">{copy.csvFile}</label>
-        <input id="csv-file" name="file" type="file" accept=".csv,text/csv" required aria-invalid={csvFileError ? true : undefined} aria-describedby={csvFileError ? "csv-file-error" : undefined} ref={fileInput} onChange={updateFile} />
+        <Label htmlFor="csv-file">{copy.csvFile}</Label>
+        <Input id="csv-file" name="file" type="file" accept=".csv,text/csv" required aria-invalid={csvFileError ? true : undefined} aria-describedby={csvFileError ? "csv-file-error" : undefined} ref={fileInput} onChange={updateFile} />
         {csvFileError && <span id="csv-file-error" className="field-error">{csvFileError}</span>}
-        <input type="hidden" name="mapping_version" value="canonical-csv-v1" />
-        <button type="submit">{copy.preview}</button>
+        <Input type="hidden" name="mapping_version" value="canonical-csv-v1" />
+        <Button type="submit">{copy.preview}</Button>
       </form>
       <section className="import-history" aria-labelledby="import-history-heading">
         <h2 id="import-history-heading">{copy.importHistory}</h2>
         {historyLoading && <div className="page-skeleton-inline" aria-hidden="true"><SkeletonTable rows={3} columns={4} /></div>}
-        {historyError && <button type="button" onClick={retryHistory}>{copy.retry}</button>}
+        {historyError && <Button type="button" onClick={retryHistory}>{copy.retry}</Button>}
         {!historyLoading && !historyError && history.length === 0 && <p>{copy.noImportHistory}</p>}
         {history.length > 0 && <>
           <ul className="import-history-list">
@@ -114,12 +119,12 @@ export function ImportIndexScreen({ portfolioId }: { portfolioId: string }) {
             </li>)}
           </ul>
           <div className="import-history-pagination" aria-label={copy.importHistoryPagination}>
-            <button type="button" disabled={historyLoading || offset === 0} onClick={() => setOffset((offset) => Math.max(0, offset - historyPageSize))}>{copy.previousPage}</button>
+            <Button type="button" disabled={historyLoading || offset === 0} onClick={() => setOffset((offset) => Math.max(0, offset - historyPageSize))}>{copy.previousPage}</Button>
             <span>{copy.page} {Math.floor(offset / historyPageSize) + 1} {copy.of} {Math.max(1, Math.ceil(historyTotal / historyPageSize))}</span>
-            <button type="button" disabled={historyLoading || offset + historyPageSize >= historyTotal} onClick={() => setOffset((offset) => offset + historyPageSize)}>{copy.nextPage}</button>
+            <Button type="button" disabled={historyLoading || offset + historyPageSize >= historyTotal} onClick={() => setOffset((offset) => offset + historyPageSize)}>{copy.nextPage}</Button>
           </div>
         </>}
       </section>
-    </article>
+    </Card>
   );
 }

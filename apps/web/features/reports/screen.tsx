@@ -1,4 +1,8 @@
 "use client";
+import styles from "./feature.module.css";
+import { Alert } from "@/shared/ui/alert";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -6,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, localizedError } from "../../shared/api/client";
 import type { Messages } from "../../shared/i18n/config";
 import { portfolioPath } from "../../shared/routes/portfolios";
-import { SkeletonMetrics } from "../../shared/ui/skeleton";
+import { SkeletonMetrics } from "../../shared/ui/skeleton-compositions";
 import { useActivePortfolio } from "../../workspace/active-portfolio";
 import { latestJobFromSession } from "../../workspace/job-recovery";
 import { fetchReportDownload, readReport, retryReportJob, type ReportJob } from "./api";
@@ -255,21 +259,21 @@ function ReportDetails({ portfolioId, reportId }: { portfolioId: string; reportI
   }
 
   return (
-    <article className="panel report-panel" aria-busy={refreshing || reportSubmitting || isPending(reportJob?.status)}>
+    <Card as="article" className={`panel report-panel ${styles.scope}`} aria-busy={refreshing || reportSubmitting || isPending(reportJob?.status)}>
       <h1 id="reports-heading" tabIndex={-1}>{copy.scenarioReport}</h1>
       <p className="supporting-copy">{copy.reportScope}</p>
       {!reportId && <p><Link className="text-link" href={portfolioPath(portfolioId, "simulation")}>{copy.openSimulation}</Link></p>}
       {reportId && !reportJob && reportDetailLoading && <div className="page-skeleton-inline" aria-hidden="true"><SkeletonMetrics count={2} /><div className="page-skeleton-report-manifest">{Array.from({ length: 5 }, (_, index) => <div key={index}><i /><span /></div>)}</div></div>}
-      {reportDetailError && <div role="alert" className="error-message"><p>{copy.reportStatusUnavailable}</p><button type="button" onClick={reloadReport}>{copy.retry}</button></div>}
+      {reportDetailError && <Alert variant="destructive" className="error-message"><p>{copy.reportStatusUnavailable}</p><Button type="button" onClick={reloadReport}>{copy.retry}</Button></Alert>}
       {reportJob && <section className="report-result" aria-labelledby="report-status-heading">
         <h2 id="report-status-heading">{copy.reportStatus}</h2>
         <p role="status">{reportStatus(reportJob.status, copy)}</p>
-        {reportJob.failure_code && <p role="alert" className="error-message">{reportJob.failure_code}</p>}
-        {reportJob.status === "failed" && <button type="button" disabled={reportSubmitting} onClick={() => void retryReport()}>{reportSubmitting ? copy.reportSubmitting : copy.retryReport}</button>}
-        {reportJob.status === "expired" && reportManifest && <button ref={regenerateReportButtonRef} type="button" disabled={reportSubmitting} onClick={() => void createReport(reportManifest.manifest.source_simulation_id)}>{reportSubmitting ? copy.reportSubmitting : copy.regenerateReport}</button>}
+        {reportJob.failure_code && <Alert variant="destructive" className="error-message">{reportJob.failure_code}</Alert>}
+        {reportJob.status === "failed" && <Button type="button" disabled={reportSubmitting} onClick={() => void retryReport()}>{reportSubmitting ? copy.reportSubmitting : copy.retryReport}</Button>}
+        {reportJob.status === "expired" && reportManifest && <Button ref={regenerateReportButtonRef} type="button" disabled={reportSubmitting} onClick={() => void createReport(reportManifest.manifest.source_simulation_id)}>{reportSubmitting ? copy.reportSubmitting : copy.regenerateReport}</Button>}
         {reportJob.status === "completed" && reportManifest && <>
-          <p><button ref={reportDownloadButtonRef} className="text-link" type="button" aria-disabled={reportDownloading} aria-busy={reportDownloading} onClick={() => void downloadReport()}>{reportDownloading ? copy.reportDownloading : copy.downloadReport}</button></p>
-          {reportDownloadError && <p role="alert" className="error-message">{copy.reportDownloadFailed}</p>}
+          <p><Button ref={reportDownloadButtonRef} className="text-link" type="button" aria-disabled={reportDownloading} aria-busy={reportDownloading} onClick={() => void downloadReport()} variant="link">{reportDownloading ? copy.reportDownloading : copy.downloadReport}</Button></p>
+          {reportDownloadError && <Alert variant="destructive" className="error-message">{copy.reportDownloadFailed}</Alert>}
           <dl className="report-manifest">
             <div><dt>{copy.reportRevision}</dt><dd>{reportManifest.manifest.portfolio_revision}</dd></div>
             <div><dt>{copy.reportAsOf}</dt><dd>{dateLabel(reportManifest.manifest.period.as_of, true)}</dd></div>
@@ -290,6 +294,6 @@ function ReportDetails({ portfolioId, reportId }: { portfolioId: string; reportI
             : <p>{copy.noReportDataGaps}</p>}
         </>}
       </section>}
-    </article>
+    </Card>
   );
 }

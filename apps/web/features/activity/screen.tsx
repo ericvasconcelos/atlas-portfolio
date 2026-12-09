@@ -1,4 +1,11 @@
 "use client";
+import styles from "./feature.module.css";
+import { Label } from "@/shared/ui/label";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
+import { NativeSelect } from "@/shared/ui/native-select";
+import { Table } from "@/shared/ui/table";
 
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ApiError, localizedError } from "../../shared/api/client";
@@ -116,15 +123,15 @@ export function ActivityScreen({ portfolioId }: { portfolioId: string }) {
 
   return (
     <>
-          <article className="panel entry-panel">
+          <Card as="article" className={`panel entry-panel ${styles.scope}`}>
             <h1 id="activity-heading" tabIndex={-1}>{copy.activity}</h1>
             <div id="transaction-form" tabIndex={-1}>
               <h2 id="entry-heading">{copy.recordTransaction}</h2>
               <p id="entry-kind-help" className="supporting-copy">{copy.depositHelp} {copy.tradeHelp}</p>
             </div>
             <form className="stack-form" aria-labelledby="entry-heading" onSubmit={createEntry}>
-              <label htmlFor="entry-kind">{copy.entryType}</label>
-              <select id="entry-kind" name="kind" value={entryKind} aria-describedby="entry-kind-help" onChange={(event) => {
+              <Label htmlFor="entry-kind">{copy.entryType}</Label>
+              <NativeSelect id="entry-kind" name="kind" value={entryKind} aria-describedby="entry-kind-help" onChange={(event) => {
                 setEntryKind(event.target.value as EntryKind);
                 setEntryFieldErrors({});
                 setError("");
@@ -133,38 +140,38 @@ export function ActivityScreen({ portfolioId }: { portfolioId: string }) {
                 <option value="purchase">{copy.purchase}</option>
                 <option value="sale">{copy.sale}</option>
                 <option value="fee">{copy.fee}</option>
-              </select>
+              </NativeSelect>
               {(entryKind === "deposit" || entryKind === "fee") && <>
-                <label htmlFor="entry-amount">{copy.amount}</label>
-                <input id="entry-amount" name="amount" type="number" min="0" step="any" inputMode="decimal" placeholder={copy.amountPlaceholder} required aria-invalid={entryFieldErrors.amount ? true : undefined} aria-describedby={entryFieldErrors.amount ? "entry-amount-error" : undefined} onChange={() => {
+                <Label htmlFor="entry-amount">{copy.amount}</Label>
+                <Input id="entry-amount" name="amount" type="number" min="0" step="any" inputMode="decimal" placeholder={copy.amountPlaceholder} required aria-invalid={entryFieldErrors.amount ? true : undefined} aria-describedby={entryFieldErrors.amount ? "entry-amount-error" : undefined} onChange={() => {
                   setEntryFieldErrors((current) => ({ ...current, amount: undefined }));
                   setError("");
                 }} />
                 {entryFieldErrors.amount && <span id="entry-amount-error" className="field-error">{entryFieldErrors.amount}</span>}
               </>}
               {(entryKind === "purchase" || entryKind === "sale") && <>
-                <label htmlFor="entry-instrument">{copy.instrument}</label>
-                <select id="entry-instrument" name="instrument" defaultValue={assets[0]?.symbol ?? ""} required aria-invalid={entryFieldErrors.instrument ? true : undefined} aria-describedby={entryFieldErrors.instrument ? "entry-instrument-error" : assets.length === 0 ? "entry-instrument-help" : undefined} onChange={() => {
+                <Label htmlFor="entry-instrument">{copy.instrument}</Label>
+                <NativeSelect id="entry-instrument" name="instrument" defaultValue={assets[0]?.symbol ?? ""} required aria-invalid={entryFieldErrors.instrument ? true : undefined} aria-describedby={entryFieldErrors.instrument ? "entry-instrument-error" : assets.length === 0 ? "entry-instrument-help" : undefined} onChange={() => {
                   setEntryFieldErrors((current) => ({ ...current, instrument: undefined }));
                   setError("");
                 }}>
                   {assets.length === 0 && <option value="" disabled>{copy.noAssetsAvailable}</option>}
                   {assets.map((asset) => <option key={asset.symbol} value={asset.symbol}>{asset.symbol} · {asset.name}</option>)}
-                </select>
+                </NativeSelect>
                 {assets.length === 0 && <span id="entry-instrument-help" className="field-help">{copy.noAssetsAvailable}</span>}
                 {entryFieldErrors.instrument && <span id="entry-instrument-error" className="field-error">{entryFieldErrors.instrument}</span>}
                 <div className="form-two-column">
                   <div>
-                    <label htmlFor="entry-quantity">{copy.quantity}</label>
-                    <input id="entry-quantity" name="quantity" type="number" min="0" step="any" inputMode="decimal" placeholder={copy.quantityPlaceholder} required aria-invalid={entryFieldErrors.quantity ? true : undefined} aria-describedby={entryFieldErrors.quantity ? "entry-quantity-error" : undefined} onChange={() => {
+                    <Label htmlFor="entry-quantity">{copy.quantity}</Label>
+                    <Input id="entry-quantity" name="quantity" type="number" min="0" step="any" inputMode="decimal" placeholder={copy.quantityPlaceholder} required aria-invalid={entryFieldErrors.quantity ? true : undefined} aria-describedby={entryFieldErrors.quantity ? "entry-quantity-error" : undefined} onChange={() => {
                       setEntryFieldErrors((current) => ({ ...current, quantity: undefined }));
                       setError("");
                     }} />
                     {entryFieldErrors.quantity && <span id="entry-quantity-error" className="field-error">{entryFieldErrors.quantity}</span>}
                   </div>
                   <div>
-                    <label htmlFor="entry-price">{copy.unitPrice}</label>
-                    <input id="entry-price" name="unit_price" type="number" min="0" step="any" inputMode="decimal" placeholder={copy.pricePlaceholder} required aria-invalid={entryFieldErrors.unit_price ? true : undefined} aria-describedby={entryFieldErrors.unit_price ? "entry-price-error" : undefined} onChange={() => {
+                    <Label htmlFor="entry-price">{copy.unitPrice}</Label>
+                    <Input id="entry-price" name="unit_price" type="number" min="0" step="any" inputMode="decimal" placeholder={copy.pricePlaceholder} required aria-invalid={entryFieldErrors.unit_price ? true : undefined} aria-describedby={entryFieldErrors.unit_price ? "entry-price-error" : undefined} onChange={() => {
                       setEntryFieldErrors((current) => ({ ...current, unit_price: undefined }));
                       setError("");
                     }} />
@@ -172,21 +179,21 @@ export function ActivityScreen({ portfolioId }: { portfolioId: string }) {
                   </div>
                 </div>
               </>}
-              <label htmlFor="entry-fees">{copy.fees}</label>
-              <input id="entry-fees" name="fees" type="number" min="0" step="any" inputMode="decimal" defaultValue="0" aria-invalid={entryFieldErrors.fees ? true : undefined} aria-describedby={entryFieldErrors.fees ? "entry-fees-error" : undefined} onChange={() => {
+              <Label htmlFor="entry-fees">{copy.fees}</Label>
+              <Input id="entry-fees" name="fees" type="number" min="0" step="any" inputMode="decimal" defaultValue="0" aria-invalid={entryFieldErrors.fees ? true : undefined} aria-describedby={entryFieldErrors.fees ? "entry-fees-error" : undefined} onChange={() => {
                 setEntryFieldErrors((current) => ({ ...current, fees: undefined }));
                 setError("");
               }} />
               {entryFieldErrors.fees && <span id="entry-fees-error" className="field-error">{entryFieldErrors.fees}</span>}
               <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{entryPending ? copy.savingEntry : ""}</p>
-              <button type="submit" disabled={entryPending || loading}>{entryPending ? copy.savingEntry : copy.save}</button>
+              <Button type="submit" disabled={entryPending || loading}>{entryPending ? copy.savingEntry : copy.save}</Button>
             </form>
-          </article>
+          </Card>
 
-          <article className="panel history-panel">
+          <Card as="article" className="panel history-panel">
             <h2 id="activity-table-heading">{copy.completeActivity}</h2>
             <div className="table-scroll" role="region" aria-label={copy.completeActivity} tabIndex={0}>
-              <table aria-labelledby="activity-table-heading">
+              <Table aria-labelledby="activity-table-heading">
                 <thead><tr><th scope="col">{copy.effectiveDate}</th><th scope="col">{copy.entryType}</th><th scope="col">{copy.instrument}</th><th scope="col">{copy.quantity}</th><th scope="col">{copy.cashMovement}</th><th scope="col">{copy.fees}</th><th scope="col">{copy.realizedResult}</th><th scope="col">{copy.source}</th></tr></thead>
                 <tbody>
                   {entries.length === 0 && <tr><td colSpan={8}>{copy.noActivity}</td></tr>}
@@ -201,9 +208,9 @@ export function ActivityScreen({ portfolioId }: { portfolioId: string }) {
                     <td>{entry.source}</td>
                   </tr>)}
                 </tbody>
-              </table>
+              </Table>
             </div>
-          </article>
+          </Card>
         </>
   );
 }

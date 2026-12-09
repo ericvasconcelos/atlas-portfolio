@@ -1,4 +1,4 @@
-import "./style.css";
+import "./globals.css";
 import type { Metadata } from "next";
 import { getRequestPreferences } from "../shared/i18n/request-preferences";
 
@@ -16,4 +16,3 @@ export default async function Layout({ children }: { children: React.ReactNode }
   const dataTheme = preferences.theme === "system" ? undefined : preferences.theme;
   return <html lang={preferences.locale} data-theme={dataTheme}><body>{children}</body></html>;
 }
-

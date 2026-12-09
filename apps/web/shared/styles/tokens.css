@@ -1,0 +1,150 @@
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-ink: var(--text);
+  --color-ink-muted: var(--text-muted);
+  --color-quiet: var(--muted);
+  --color-line: var(--line);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-action: var(--accent);
+  --color-action-contrast: var(--accent-ink);
+  --color-positive: var(--positive);
+  --color-negative: var(--negative);
+  --color-nav-bg: var(--nav-bg);
+  --color-nav-text: var(--nav-text);
+  --color-nav-muted: var(--nav-muted);
+  --font-atlas: "IBM Plex Sans", sans-serif;
+  --animate-atlas-shimmer: atlas-shimmer 1.7s ease-in-out infinite;
+  --color-background: var(--canvas);
+  --color-foreground: var(--text);
+  --color-card: var(--surface);
+  --color-card-foreground: var(--text);
+  --color-popover: var(--surface);
+  --color-popover-foreground: var(--text);
+  --color-primary: var(--accent);
+  --color-primary-foreground: var(--accent-ink);
+  --color-secondary: var(--surface-muted);
+  --color-secondary-foreground: var(--text);
+  --color-muted: var(--surface-muted);
+  --color-muted-foreground: var(--text-muted);
+  --color-accent: var(--accent-soft);
+  --color-accent-foreground: var(--accent-hover);
+  --color-destructive: var(--negative);
+  --color-border: var(--line);
+  --color-input: var(--input-border);
+  --color-ring: var(--accent);
+  --font-sans: "IBM Plex Sans", sans-serif;
+  --radius-sm: 7px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-panel: 12px;
+}
+
+:root {
+  color-scheme: light dark;
+  --canvas: #f2f6f7;
+  --surface: #ffffff;
+  --surface-muted: #f7fafb;
+  --text: #172b36;
+  --text-muted: #526872;
+  --muted: #526872;
+  --line: #e0e8ea;
+  --accent: #0e817a;
+  --accent-hover: #09655f;
+  --accent-ink: #ffffff;
+  --accent-soft: #e3f3f0;
+  --input-border: #a2b2b8;
+  --positive: #21775f;
+  --positive-bg: #e5f3ed;
+  --negative: #a64e49;
+  --negative-bg: #f7e9e6;
+  --disabled-border: #c5d0d3;
+  --disabled-bg: #edf1f2;
+  --hover: #e9f0f1;
+  --nav-bg: #112732;
+  --nav-text: #e9f1f3;
+  --nav-muted: #a9b8bd;
+  --nav-active-bg: #1b4145;
+  --nav-active-text: #9fe3d7;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --canvas: #10191e;
+  --surface: #17252d;
+  --surface-muted: #1b2b33;
+  --text: #e7eff1;
+  --text-muted: #b4c2c7;
+  --muted: #9aadb4;
+  --line: #2c3e46;
+  --accent: #53c3b5;
+  --accent-hover: #8be0d4;
+  --accent-ink: #102127;
+  --accent-soft: #183a39;
+  --input-border: #597079;
+  --positive: #69d1a3;
+  --positive-bg: #193a32;
+  --negative: #f08c84;
+  --negative-bg: #3e292a;
+  --disabled-border: #475b62;
+  --disabled-bg: #26363d;
+  --hover: #22343b;
+  --nav-bg: #0b171d;
+  --nav-text: #e8f0f2;
+  --nav-muted: #a1b1b6;
+  --nav-active-bg: #173b3e;
+  --nav-active-text: #9fe3d7;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --canvas: #10191e;
+    --surface: #17252d;
+    --surface-muted: #1b2b33;
+    --text: #e7eff1;
+    --text-muted: #b4c2c7;
+    --muted: #9aadb4;
+    --line: #2c3e46;
+    --accent: #53c3b5;
+    --accent-hover: #8be0d4;
+    --accent-ink: #102127;
+    --accent-soft: #183a39;
+    --input-border: #597079;
+    --positive: #69d1a3;
+    --positive-bg: #193a32;
+    --negative: #f08c84;
+    --negative-bg: #3e292a;
+    --disabled-border: #475b62;
+    --disabled-bg: #26363d;
+    --hover: #22343b;
+    --nav-bg: #0b171d;
+    --nav-text: #e8f0f2;
+    --nav-muted: #a1b1b6;
+    --nav-active-bg: #173b3e;
+    --nav-active-text: #9fe3d7;
+  }
+}
+
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "IBM Plex Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}

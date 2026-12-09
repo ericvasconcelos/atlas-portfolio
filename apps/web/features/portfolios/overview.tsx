@@ -1,6 +1,10 @@
 "use client";
+import styles from "./feature.module.css";
+import { Card } from "@/shared/ui/card";
+import { Table } from "@/shared/ui/table";
 
 import Link from "next/link";
+import { Button } from "@/shared/ui/button";
 import { portfolioPath } from "../../shared/routes/portfolios";
 import { isZeroDecimal } from "../../shared/ui/format";
 import { usePortfolioOverviewData } from "./overview-data";
@@ -12,7 +16,7 @@ export function PortfolioOverview({ portfolioId }: { portfolioId: string }) {
   const { dashboard, copy, moneyLabel, dateLabel } = overview;
   const { currency } = dashboard;
   return (
-    <article className="panel metrics-panel overview-panel">
+    <Card as="article" className={`panel metrics-panel overview-panel ${styles.scope}`}>
       <h1 id="valuation-heading" tabIndex={-1}>{dashboard.portfolio.name}</h1>
       <p className="supporting-copy">{copy.baseCurrency}: {dashboard.currency} · {copy.fictionalDemoData}</p>
       <div className="metric-grid metric-grid-three">
@@ -22,7 +26,7 @@ export function PortfolioOverview({ portfolioId }: { portfolioId: string }) {
       </div>
       {dashboard.completeness === "incomplete" && <p className="incomplete-message" role="status">{copy.incomplete}</p>}
       <div className="table-scroll" role="region" aria-label={copy.tableCaption} tabIndex={0}>
-        <table>
+        <Table>
           <caption>{copy.tableCaption}</caption>
           <thead><tr><th scope="col">{copy.instrument}</th><th scope="col">{copy.quantity}</th><th scope="col">{copy.averageCost}</th><th scope="col">{copy.marketValue}</th><th scope="col">{copy.priceSource}</th><th scope="col">{copy.priceQuality}</th></tr></thead>
           <tbody>
@@ -36,16 +40,16 @@ export function PortfolioOverview({ portfolioId }: { portfolioId: string }) {
               <td>{position.price ? `${position.price.quality} · ${position.price.freshness === "stale" ? copy.stalePrice : copy.freshPrice}` : copy.priceUnavailable}</td>
             </tr>)}
           </tbody>
-        </table>
+        </Table>
       </div>
       <div className="page-actions">
-        <Link className="button-link" href={`${portfolioPath(portfolioId, "activity")}#transaction-form`}>
+        <Button render={<Link href={`${portfolioPath(portfolioId, "activity")}#transaction-form`} />} className="button-link">
           {dashboard.positions.length === 0 && isZeroDecimal(dashboard.cash) ? copy.recordDeposit : copy.recordTransaction}
-        </Link>
+        </Button>
         <Link className="text-link" href={portfolioPath(portfolioId, "activity")}>{copy.viewActivity}</Link>
         <Link className="text-link" href={portfolioPath(portfolioId, "returns")}>{copy.explainReturns}</Link>
         <Link className="text-link" href={portfolioPath(portfolioId, "simulation")}>{copy.simulateTrade}</Link>
       </div>
-    </article>
+    </Card>
   );
 }

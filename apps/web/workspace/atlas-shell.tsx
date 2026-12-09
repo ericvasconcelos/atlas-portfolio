@@ -1,4 +1,7 @@
 "use client";
+import { Button } from "@/shared/ui/button";
+import shellStyles from "./workspace-shell.module.css";
+import { NativeSelect } from "@/shared/ui/native-select";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -19,7 +22,7 @@ export default function AtlasAppShell({ children }: { children: React.ReactNode 
 
   return (
     <WorkspaceHeaderPublisher value={setWorkspaceHeader}>
-      <main className="app-page">
+      <main className={`app-page ${shellStyles.root}`}>
         <a className="skip-link" href="#portfolio-workspace">{messages.skipToWorkspace}</a>
         <header className="site-header">
           <Link className="wordmark" href="/portfolios" aria-label={`atlas. ${messages.portfolioLabel} — ${copy.atlasHome}`}>
@@ -29,9 +32,9 @@ export default function AtlasAppShell({ children }: { children: React.ReactNode 
           </Link>
           {workspaceHeader && (
             <div className="site-header-workspace">
-              <button
+              <Button
                 ref={workspaceHeader.menuButtonRef}
-                className="mobile-navigation-trigger header-menu-button"
+                className="mobile-navigation-trigger header-menu-button" variant="ghost" size="icon"
                 type="button"
                 aria-label={workspaceHeader.navigationOpen ? workspaceHeader.closeNavigationLabel : workspaceHeader.openNavigationLabel}
                 aria-expanded={workspaceHeader.navigationOpen}
@@ -43,11 +46,12 @@ export default function AtlasAppShell({ children }: { children: React.ReactNode 
                 ) : (
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
                 )}
-              </button>
+              </Button>
               {workspaceHeader.portfolios.length > 0 && (
                 <div className="portfolio-switcher header-portfolio-switcher">
                   <label className="sr-only" htmlFor="header-portfolio-select">{workspaceHeader.choosePortfolioLabel}</label>
-                  <select
+                  <NativeSelect
+                    className="w-fit"
                     id="header-portfolio-select"
                     value={workspaceHeader.selectedPortfolioId}
                     onChange={(event) => workspaceHeader.onSelectPortfolio(event.target.value)}
@@ -55,7 +59,7 @@ export default function AtlasAppShell({ children }: { children: React.ReactNode 
                   >
                     <option value="" disabled>{workspaceHeader.choosePortfolioLabel}</option>
                     {workspaceHeader.portfolios.map((portfolio) => <option key={portfolio.id} value={portfolio.id}>{portfolio.name}</option>)}
-                  </select>
+                  </NativeSelect>
                 </div>
               )}
               {workspaceHeader.baseCurrency && (

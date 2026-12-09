@@ -1,0 +1,68 @@
+.scope {}
+
+@layer components {
+:global(.import-review) {
+margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px;
+}
+
+:global(.import-detail-panel) {
+grid-column: 1 / -1;
+}
+
+:global(.import-state) {
+margin: 18px 0 12px;
+}
+
+:global(.import-summary) {
+display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 12px 0 18px; color: var(--text-muted); font-size: 13px;
+}
+
+:global(.import-detail-panel td), :global(.import-detail-panel th) {
+white-space: nowrap;
+}
+
+:global(.import-detail-panel tbody td:last-child) {
+white-space: normal; min-width: 190px;
+}
+
+:global(.import-history) {
+margin-top: 28px; border-top: 1px solid var(--line); padding-top: 14px;
+}
+
+:global(.import-history-list) {
+display: grid; gap: 8px; margin: 0; padding: 0; list-style: none;
+}
+
+:global(.import-history-list li) {
+display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-muted); padding: 12px;
+}
+
+:global(.import-history-list p) {
+margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45;
+}
+
+:global(.import-history-pagination) {
+display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 14px; color: var(--text-muted); font-size: 12px;
+}
+
+:global(.import-history-pagination button) {
+min-height: 34px !important; padding: 6px 10px !important;
+}
+
+:global(.import-history-pagination button:disabled) {
+border-color: var(--disabled-border); background: var(--disabled-bg); color: var(--muted); cursor: not-allowed;
+}
+
+:global(.import-history-list li) {
+border-color: var(--line); border-radius: 8px; background: var(--surface-muted);
+}
+
+:global(.import-history-pagination) {
+color: var(--text-muted);
+}
+
+:global(.import-history-pagination button:disabled) {
+border-color: var(--disabled-border); background: var(--disabled-bg); color: var(--muted);
+}
+
+}

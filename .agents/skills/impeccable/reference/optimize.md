@@ -6,7 +6,7 @@ Understand current performance and identify problems:
 
 1. **Measure current state**:
    - **Core Web Vitals**: LCP, INP, CLS scores
-   - **Load time**: Time to interactive, first contentful pain
+   - **Load time**: Time to interactive, first contentful paint
    - **Bundle size**: JavaScript, CSS, image sizes
    - **Runtime performance**: Frame rate, memory usage, CPU usage
    - **Network**: Request count, payload sizes, waterfall
@@ -49,8 +49,8 @@ Create systematic improvement plan:
 - Lazy load non-critical code
 - Use dynamic imports for large components
 
-```javascrip
-// Lazy load heavy componen
+```javascript
+// Lazy load heavy component
 const HeavyChart = lazy(() => import('./HeavyChart'));
 ```
 
@@ -86,7 +86,7 @@ const HeavyChart = lazy(() => import('./HeavyChart'));
 ### Rendering Performance
 
 **Avoid Layout Thrashing**:
-```javascrip
+```javascript
 // ❌ Bad: Alternating reads and writes (causes reflows)
 elements.forEach(el => {
   const height = el.offsetHeight; // Read (forces layout)
@@ -138,8 +138,8 @@ elements.forEach((el, i) => {
 - Avoid long-running JavaScript during animations
 
 **Intersection Observer**:
-```javascrip
-// Efficiently detect when elements enter viewpor
+```javascript
+// Efficiently detect when elements enter viewport
 const observer = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
@@ -184,7 +184,7 @@ const observer = new IntersectionObserver((entries) => {
 - Adaptive loading based on connection (navigator.connection)
 - Optimistic UI updates
 - Request prioritization
-- Progressive enhancemen
+- Progressive enhancement
 
 ## Core Web Vitals Optimization
 
@@ -197,13 +197,13 @@ const observer = new IntersectionObserver((entries) => {
 
 ### Interaction to Next Paint (INP < 200ms)
 - Break up long tasks
-- Defer non-critical JavaScrip
+- Defer non-critical JavaScript
 - Use web workers for heavy computation
 - Reduce JavaScript execution time
 
 ### Cumulative Layout Shift (CLS < 0.1)
 - Set dimensions on images and videos
-- Don't inject content above existing conten
+- Don't inject content above existing content
 - Use `aspect-ratio` CSS property
 - Reserve space for ads/embeds
 - Avoid animations that cause layout shifts
@@ -219,7 +219,7 @@ const observer = new IntersectionObserver((entries) => {
 
 **Tools to use**:
 - Chrome DevTools (Lighthouse, Performance panel)
-- WebPageTes
+- WebPageTest
 - Core Web Vitals (Chrome UX Report)
 - Bundle analyzers (webpack-bundle-analyzer)
 - Performance monitoring (Sentry, DataDog, New Relic)
@@ -230,7 +230,7 @@ const observer = new IntersectionObserver((entries) => {
 - First Contentful Paint (FCP)
 - Total Blocking Time (TBT)
 - Bundle size
-- Request coun
+- Request count
 
 Measure on real devices with real network conditions. Desktop Chrome on a fast connection isn't representative.
 
@@ -239,7 +239,7 @@ Measure on real devices with real network conditions. Desktop Chrome on a fast c
 - Sacrifice accessibility for performance
 - Break functionality while optimizing
 - Use `will-change` everywhere (creates new layers, uses memory)
-- Lazy load above-fold conten
+- Lazy load above-fold content
 - Optimize micro-optimizations while ignoring major issues (optimize the biggest bottleneck first)
 - Forget about mobile performance (often slower devices, slower connections)
 

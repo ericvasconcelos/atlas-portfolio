@@ -1,11 +1,19 @@
 "use client";
+import styles from "./feature.module.css";
+import { Label } from "@/shared/ui/label";
+import { Alert } from "@/shared/ui/alert";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
+import { NativeSelect } from "@/shared/ui/native-select";
+import { Table } from "@/shared/ui/table";
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, localizedError } from "../../shared/api/client";
 import type { Messages } from "../../shared/i18n/config";
 import { portfolioPath } from "../../shared/routes/portfolios";
-import { SkeletonMetrics, SkeletonTable } from "../../shared/ui/skeleton";
+import { SkeletonMetrics, SkeletonTable } from "../../shared/ui/skeleton-compositions";
 import { useActivePortfolio } from "../../workspace/active-portfolio";
 import { latestJobFromSession, rememberLatestJob } from "../../workspace/job-recovery";
 import { useReportSubmission } from "../reports";
@@ -116,34 +124,34 @@ export function SimulationScreen({ portfolioId, jobId }: { portfolioId: string; 
   }
 
   return (
-    <article className="panel simulation-panel" aria-busy={refreshing || submitting || Boolean(simulationJob && ["queued", "processing"].includes(simulationJob.status))}>
+    <Card as="article" className={`panel simulation-panel ${styles.scope}`} aria-busy={refreshing || submitting || Boolean(simulationJob && ["queued", "processing"].includes(simulationJob.status))}>
       <h1 id="simulation-heading" tabIndex={-1}>{copy.simulateTrade}</h1>
       <p className="supporting-copy">{copy.simulationFrozenInputs}</p>
       {dashboard && <p className="supporting-copy">{copy.currentPortfolioRevision}: {dashboard.portfolio.version} · {copy.cash}: {moneyLabel(dashboard.cash, currency)}</p>}
       <form className="stack-form" aria-labelledby="simulation-heading" onSubmit={createSimulation}>
-        <label htmlFor="simulation-kind">{copy.entryType}</label>
-        <select id="simulation-kind" name="kind" value={draft.kind} onChange={(event) => updateDraft("kind", event.target.value as SimulationDraft["kind"])} required>
+        <Label htmlFor="simulation-kind">{copy.entryType}</Label>
+        <NativeSelect id="simulation-kind" name="kind" value={draft.kind} onChange={(event) => updateDraft("kind", event.target.value as SimulationDraft["kind"])} required>
           <option value="purchase">{copy.purchase}</option>
           <option value="sale">{copy.sale}</option>
-        </select>
-        <label htmlFor="simulation-instrument">{copy.instrument}</label>
-        <select id="simulation-instrument" name="instrument" value={instrument} onChange={(event) => updateDraft("instrument", event.target.value)} required disabled={!simulationAssets.length}>
+        </NativeSelect>
+        <Label htmlFor="simulation-instrument">{copy.instrument}</Label>
+        <NativeSelect id="simulation-instrument" name="instrument" value={instrument} onChange={(event) => updateDraft("instrument", event.target.value)} required disabled={!simulationAssets.length}>
           {simulationAssets.map((asset) => <option key={asset.symbol} value={asset.symbol}>{asset.symbol} · {asset.name} · {asset.currency}</option>)}
-        </select>
+        </NativeSelect>
         {!simulationAssets.length && <span className="field-help">{copy.noSimulationAssets}</span>}
-        <label htmlFor="simulation-quantity">{copy.quantity}</label>
-        <input id="simulation-quantity" name="quantity" type="text" value={draft.quantity} onChange={(event) => updateDraft("quantity", event.target.value)} inputMode="decimal" required placeholder={copy.simulationQuantityPlaceholder} />
-        <label htmlFor="simulation-fees">{copy.fees}</label>
-        <input id="simulation-fees" name="fees" type="text" inputMode="decimal" value={draft.fees} onChange={(event) => updateDraft("fees", event.target.value)} required />
+        <Label htmlFor="simulation-quantity">{copy.quantity}</Label>
+        <Input id="simulation-quantity" name="quantity" type="text" value={draft.quantity} onChange={(event) => updateDraft("quantity", event.target.value)} inputMode="decimal" required placeholder={copy.simulationQuantityPlaceholder} />
+        <Label htmlFor="simulation-fees">{copy.fees}</Label>
+        <Input id="simulation-fees" name="fees" type="text" inputMode="decimal" value={draft.fees} onChange={(event) => updateDraft("fees", event.target.value)} required />
         <p className="field-help">{copy.simulationFeeHelp}</p>
-        <button type="submit" disabled={submitting || refreshing || !simulationAssets.length}>{submitting ? copy.simulationSubmitting : copy.runSimulation}</button>
+        <Button type="submit" disabled={submitting || refreshing || !simulationAssets.length}>{submitting ? copy.simulationSubmitting : copy.runSimulation}</Button>
       </form>
       {jobId && <section className="simulation-result" aria-labelledby="simulation-result-heading">
         <h2 id="simulation-result-heading">{copy.simulationResult}</h2>
         {!simulationJob && <div className="page-skeleton-inline" aria-hidden="true"><SkeletonMetrics /><SkeletonTable rows={4} columns={3} /></div>}
         {simulationJob && <>
           <p role="status">{simulationStatus(simulationJob.status, copy)}</p>
-          {simulationJob.failure_code && <p role="alert" className="error-message">{simulationJob.failure_code}</p>}
+          {simulationJob.failure_code && <Alert variant="destructive" className="error-message">{simulationJob.failure_code}</Alert>}
           {result && <>
             <p className={result.outcome === "accepted" ? "success-message" : result.outcome === "rejected" ? "error-message" : "incomplete-message"} role="status">{result.explanation}</p>
             {result.rule_code && <p className="supporting-copy">{copy.simulationRule}: {result.rule_code}</p>}
@@ -153,7 +161,7 @@ export function SimulationScreen({ portfolioId, jobId }: { portfolioId: string; 
               <div><span>{copy.fees}</span><strong>{moneyLabel(result.fees, result.currency)}</strong></div>
             </div>
             <div className="table-scroll" role="region" aria-label={copy.simulationPositionChanges} tabIndex={0}>
-              <table>
+              <Table>
                 <caption>{copy.simulationPositionChanges}</caption>
                 <thead><tr><th scope="col">{copy.metric}</th><th scope="col">{copy.before}</th><th scope="col">{copy.after}</th></tr></thead>
                 <tbody>
@@ -163,24 +171,24 @@ export function SimulationScreen({ portfolioId, jobId }: { portfolioId: string; 
                   <tr><th scope="row">{copy.positionValue}</th><td>{moneyLabel(result.position_value_before, result.currency)}</td><td>{moneyLabel(result.position_value_after, result.currency)}</td></tr>
                   <tr><th scope="row">{copy.portfolioValue}</th><td>{moneyLabel(result.portfolio_value_before, result.currency)}</td><td>{moneyLabel(result.portfolio_value_after, result.currency)}</td></tr>
                 </tbody>
-              </table>
+              </Table>
             </div>
             <div className="table-scroll" role="region" aria-label={copy.simulationConcentration} tabIndex={0}>
-              <table>
+              <Table>
                 <caption>{copy.simulationConcentration}</caption>
                 <thead><tr><th scope="col">{copy.instrument}</th><th scope="col">{copy.before}</th><th scope="col">{copy.after}</th></tr></thead>
                 <tbody>{[...new Set([...Object.keys(result.concentration_before), ...Object.keys(result.concentration_after)])].map((symbol) => (
                   <tr key={symbol}><th scope="row">{symbol}</th><td>{result.concentration_before[symbol] ?? "0.00000000"}%</td><td>{result.concentration_after[symbol] ?? "0.00000000"}%</td></tr>
                 ))}</tbody>
-              </table>
+              </Table>
             </div>
             <p className="supporting-copy">{copy.simulationRunId}: {simulationJob.id}</p>
             {simulationJob.replay_of && simulationJob.status === "completed" && <p role="status" className={simulationJob.result_matches_replay ? "success-message" : "incomplete-message"}>{simulationJob.result_matches_replay ? copy.simulationReplayMatched : copy.simulationReplayMismatch}</p>}
-            {simulationJob.status === "completed" && <button type="button" disabled={submitting} onClick={() => void replaySimulation()}>{copy.repeatSimulationInputs}</button>}
-            {simulationJob.status === "completed" && <button type="button" disabled={reportSubmitting} onClick={() => void createReport(simulationJob.id)}>{reportSubmitting ? copy.reportSubmitting : copy.generateReport}</button>}
+            {simulationJob.status === "completed" && <Button type="button" disabled={submitting} onClick={() => void replaySimulation()}>{copy.repeatSimulationInputs}</Button>}
+            {simulationJob.status === "completed" && <Button type="button" disabled={reportSubmitting} onClick={() => void createReport(simulationJob.id)}>{reportSubmitting ? copy.reportSubmitting : copy.generateReport}</Button>}
           </>}
         </>}
       </section>}
-    </article>
+    </Card>
   );
 }

@@ -80,21 +80,21 @@ Systematically improve resilience:
 - Use `clamp()` for fluid typography
 - Set minimum readable sizes (16px body on mobile, the same floor the typography guidance sets; 14px only for genuinely secondary text. iOS Safari force-zooms focused inputs under 16px, which breaks form layouts)
 - Test text scaling (zoom to 200%)
-- Ensure containers expand with tex
+- Ensure containers expand with text
 
 ### Internationalization (i18n)
 
 **Text expansion**:
 - Add 30-40% space budget for translations
-- Use flexbox/grid that adapts to conten
+- Use flexbox/grid that adapts to content
 - Test with longest language (usually German)
 - Avoid fixed widths on text containers
 
 ```jsx
-// ❌ Bad: Assumes short English tex
+// ❌ Bad: Assumes short English text
 <button className="w-24">Submit</button>
 
-// ✅ Good: Adapts to conten
+// ✅ Good: Adapts to content
 <button className="px-4 py-2">Submit</button>
 ```
 
@@ -114,7 +114,7 @@ border-inline-end: 1px solid; /* Not border-right */
 - Handle Yeh and Kaf variants. Persian uses ی (U+06CC) and ک (U+06A9), while Arabic uses ي (U+064A) and ك (U+0643). Preserve the original form in storage. For search and validation, treat the corresponding letters as equivalent so that Arabic-keyboard input matches Persian text. Rejecting one variant locks out users whose keyboard sends the other.
 - Support locale-aware digits. Persian (`fa-IR`) and Arabic locales use Eastern Arabic-Indic numerals (۰-۹ and ٠-٩). Use `Intl.NumberFormat` with the correct locale rather than hardcoding Western digits.
 
-```javascrip
+```javascript
 // ✅ Locale-aware digit formatting
 new Intl.NumberFormat('fa-IR').format(1234); // ۱٬۲۳۴
 new Intl.NumberFormat('ar-SA').format(1234); // ١٬٢٣٤
@@ -122,7 +122,7 @@ new Intl.NumberFormat('ar-SA').format(1234); // ١٬٢٣٤
 
 - Respect calendar systems. Persian users expect the Solar Hijri (Jalali) calendar; many Arabic-speaking users expect the Hijri (Islamic) calendar. Use `Intl.DateTimeFormat` with the appropriate locale or calendar parameter.
 
-```javascrip
+```javascript
 // ✅ Locale-appropriate calendar
 new Intl.DateTimeFormat('fa-IR').format(new Date());
 new Intl.DateTimeFormat('ar-SA-u-ca-islamic').format(new Date());
@@ -135,7 +135,7 @@ new Intl.DateTimeFormat('ar-SA-u-ca-islamic').format(new Date());
 - Handle different scripts (Latin, Cyrillic, Arabic, etc.)
 
 **Date/Time formatting**:
-```javascrip
+```javascript
 // ✅ Use Intl API for proper formatting
 new Intl.DateTimeFormat('en-US').format(date); // 1/15/2024
 new Intl.DateTimeFormat('de-DE').format(date); // 15.1.2024
@@ -147,7 +147,7 @@ new Intl.NumberFormat('en-US', {
 ```
 
 **Pluralization**:
-```javascrip
+```javascript
 // ❌ Bad: Assumes English pluralization
 `${count} item${count !== 1 ? 's' : ''}`
 
@@ -188,18 +188,18 @@ t('items', { count }) // Handles complex plural rules
   - 403: Show permission error
   - 404: Show not found state
   - 429: Show rate limit message
-  - 500: Show generic error, offer suppor
+  - 500: Show generic error, offer support
 
 **Graceful degradation**:
-- Core functionality works without JavaScrip
-- Images have alt tex
-- Progressive enhancemen
+- Core functionality works without JavaScript
+- Images have alt text
+- Progressive enhancement
 - Fallbacks for unsupported features
 
 ### Edge Cases & Boundary Conditions
 
 **Empty states**:
-- No items in lis
+- No items in list
 - No search results
 - No notifications
 - No data to display
@@ -231,7 +231,7 @@ t('items', { count }) // Handles complex plural rules
 
 **Permission states**:
 - No permission to view
-- No permission to edi
+- No permission to edit
 - Read-only mode
 - Clear explanation of why
 
@@ -259,7 +259,7 @@ t('items', { count }) // Handles complex plural rules
 **Constraint handling**:
 ```html
 <!-- Set clear constraints -->
-<inpu
+<input
   type="text"
   maxlength="100"
   pattern="[A-Za-z0-9]+"
@@ -277,12 +277,12 @@ t('items', { count }) // Handles complex plural rules
 - All functionality accessible via keyboard
 - Logical tab order
 - Focus management in modals
-- Skip links for long conten
+- Skip links for long content
 
 **Screen reader support**:
 - Proper ARIA labels
 - Announce dynamic changes (live regions)
-- Descriptive alt tex
+- Descriptive alt text
 - Semantic HTML
 
 **High contrast mode**:
@@ -302,11 +302,11 @@ t('items', { count }) // Handles complex plural rules
 - Clean up event listeners
 - Cancel subscriptions
 - Clear timers/intervals
-- Abort pending requests on unmoun
+- Abort pending requests on unmount
 
 **Throttling & Debouncing**:
-```javascrip
-// Debounce search inpu
+```javascript
+// Debounce search input
 const debouncedSearch = debounce(handleSearch, 300);
 
 // Throttle scroll handler
@@ -328,7 +328,7 @@ const throttledScroll = throttle(handleScroll, 100);
 - Unit tests for edge cases
 - Integration tests for error scenarios
 - E2E tests for critical paths
-- A behavioral regression for each confirmed gesture fix, when the project's test runner can drive inpu
+- A behavioral regression for each confirmed gesture fix, when the project's test runner can drive input
 - Visual regression tests
 - Accessibility tests (axe, WAVE)
 
@@ -338,8 +338,8 @@ const throttledScroll = throttle(handleScroll, 100);
 - Leave error messages generic ("Error occurred")
 - Forget offline scenarios
 - Trust client-side validation alone
-- Use fixed widths for tex
-- Assume English-length tex
+- Use fixed widths for text
+- Assume English-length text
 - Block entire interface when one component errors
 
 ## Verify Hardening

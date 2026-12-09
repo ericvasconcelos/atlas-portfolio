@@ -1,8 +1,11 @@
 "use client";
+import styles from "./feature.module.css";
+import { Card } from "@/shared/ui/card";
+import { Table } from "@/shared/ui/table";
 
 import { useEffect, useState } from "react";
 import { ApiError, localizedError } from "../../shared/api/client";
-import { SkeletonMetrics, SkeletonTable } from "../../shared/ui/skeleton";
+import { SkeletonMetrics, SkeletonTable } from "../../shared/ui/skeleton-compositions";
 import { useActivePortfolio } from "../../workspace/active-portfolio";
 import { getAttributionExample, type AttributionExample } from "./api";
 
@@ -43,7 +46,7 @@ export function ReturnsScreen({ portfolioId }: { portfolioId: string }) {
   if (!isSelected) return null;
 
   return (
-    <article className="panel returns-panel" aria-busy={loading}>
+    <Card as="article" className={`panel returns-panel ${styles.scope}`} aria-busy={loading}>
       <h1 id="returns-heading" tabIndex={-1}>{copy.explainReturns}</h1>
       <p className="supporting-copy"><strong>{copy.syntheticExample}.</strong> {copy.fictionalAttributionNotice}</p>
 
@@ -61,7 +64,7 @@ export function ReturnsScreen({ portfolioId }: { portfolioId: string }) {
         </div>
         <p className="supporting-copy">{copy.externalFlowExplanation}: {moneyLabel(example.flow_input.value, example.flow_input.currency)} ({example.flow_input.timing}). {copy.externalFlowNotGain}</p>
         <div className="table-scroll" role="region" aria-label={copy.attributionComponents} tabIndex={0}>
-          <table>
+          <Table>
             <caption>{copy.attributionComponents}</caption>
             <thead>
               <tr>
@@ -103,7 +106,7 @@ export function ReturnsScreen({ portfolioId }: { portfolioId: string }) {
                 <td>{copy.investmentGainExcludesFlows}</td>
               </tr>
             </tbody>
-          </table>
+          </Table>
         </div>
         <p className="supporting-copy">{copy.portfolioValueChange}: {moneyLabel(example.portfolio_value_change, example.base_currency)} · {copy.externalFlowTotal}: {moneyLabel(example.external_flow_total, example.base_currency)} · {copy.quantity}: {example.quantity}</p>
         <p className="supporting-copy">{copy.fxDirection}: USD/BRL {example.start_fx.value} and {example.end_fx.value} mean BRL per USD.</p>
@@ -112,6 +115,6 @@ export function ReturnsScreen({ portfolioId }: { portfolioId: string }) {
           <p>{copy.missingFxWithholdsGain} ({example.missing_fx_example.gaps.join(", ")}).</p>
         </div>}
       </>}
-    </article>
+    </Card>
   );
 }
