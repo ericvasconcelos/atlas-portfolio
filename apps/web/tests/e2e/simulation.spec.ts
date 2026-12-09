@@ -8,6 +8,20 @@ test.beforeEach(async ({ page }) => {
 import { expectAppUrl } from "./navigation";
 
 test("runs, rejects, and repeats a frozen trade without changing the ledger", async ({ page }) => {
+  const simulationSnapshotAt = "2026-12-07T21:00:00Z";
+  await page.clock.install({ time: new Date(simulationSnapshotAt) });
+  await page.route("**/api/v1/portfolios/*/entries", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+
+    const payload = route.request().postDataJSON() as Record<string, unknown>;
+    await route.continue({
+      postData: JSON.stringify({ ...payload, effective_at: "2026-12-07T20:00:00Z" }),
+    });
+  });
+
   const openMobileNavigation = async () => {
     await page.getByRole("button", { name: "Open navigation menu" }).click();
     await expect(page.getByRole("dialog", { name: "Portfolio navigation" })).toBeVisible();
