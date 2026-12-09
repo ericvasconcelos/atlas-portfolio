@@ -1,0 +1,32 @@
+.scope {}
+
+@layer components {
+:global(.simulation-panel) {
+grid-column: 1 / -1;
+}
+
+:global(.simulation-panel h1) {
+margin: 8px 0 12px; font-family: "IBM Plex Sans", sans-serif; font-size: clamp(34px, 5vw, 50px); font-weight: 400; letter-spacing: -.035em; scroll-margin-top: 24px;
+}
+
+:global(.simulation-result) {
+margin-top: 28px; border-top: 1px solid var(--line); padding-top: 18px;
+}
+
+:global(.simulation-result h2) {
+scroll-margin-top: 24px;
+}
+
+:global(.simulation-result .table-scroll) {
+margin-top: 18px;
+}
+
+:global(.simulation-panel td), :global(.simulation-panel th) {
+white-space: normal;
+}
+
+:global(#simulation-heading) {
+scroll-margin-top: 24px;
+}
+
+}

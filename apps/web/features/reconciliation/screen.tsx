@@ -1,4 +1,9 @@
 "use client";
+import styles from "./feature.module.css";
+import { Label } from "@/shared/ui/label";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Input } from "@/shared/ui/input";
 
 import Link from "next/link";
 import { type FormEvent, useState } from "react";
@@ -91,25 +96,25 @@ export function ReconciliationScreen({ portfolioId }: { portfolioId: string }) {
   }
 
   return (
-    <article className="panel reconciliation-panel" aria-busy={loading || refreshing}>
+    <Card as="article" className={`panel reconciliation-panel ${styles.scope}`} aria-busy={loading || refreshing}>
       <h1 id="reconciliation-heading" tabIndex={-1}>{copy.reconcile}</h1>
       <div className="metric-grid reconciliation-metrics">
         <div><span>{copy.currentLedgerCash}</span><strong>{moneyLabel(dashboard?.cash, currency)}</strong></div>
       </div>
       <form className="stack-form" aria-labelledby="reconciliation-heading" onSubmit={createReconciliation}>
-        <label htmlFor="statement-balance">{copy.statementBalance}</label>
-        <input id="statement-balance" name="statement_balance" type="number" min="0" step="any" inputMode="decimal" required placeholder={copy.statementBalancePlaceholder} aria-invalid={reconciliationFieldErrors.statement_balance ? true : undefined} aria-describedby={reconciliationFieldErrors.statement_balance ? "statement-balance-error" : undefined} onChange={() => {
+        <Label htmlFor="statement-balance">{copy.statementBalance}</Label>
+        <Input id="statement-balance" name="statement_balance" type="number" min="0" step="any" inputMode="decimal" required placeholder={copy.statementBalancePlaceholder} aria-invalid={reconciliationFieldErrors.statement_balance ? true : undefined} aria-describedby={reconciliationFieldErrors.statement_balance ? "statement-balance-error" : undefined} onChange={() => {
           setReconciliationFieldErrors((current) => ({ ...current, statement_balance: undefined }));
           setError("");
         }} />
         {reconciliationFieldErrors.statement_balance && <span id="statement-balance-error" className="field-error">{reconciliationFieldErrors.statement_balance}</span>}
-        <label htmlFor="reconciliation-tolerance">{copy.tolerance}</label>
-        <input id="reconciliation-tolerance" name="tolerance" type="number" min="0" step="any" inputMode="decimal" defaultValue="0.01" aria-invalid={reconciliationFieldErrors.tolerance ? true : undefined} aria-describedby={reconciliationFieldErrors.tolerance ? "reconciliation-tolerance-error" : undefined} onChange={() => {
+        <Label htmlFor="reconciliation-tolerance">{copy.tolerance}</Label>
+        <Input id="reconciliation-tolerance" name="tolerance" type="number" min="0" step="any" inputMode="decimal" defaultValue="0.01" aria-invalid={reconciliationFieldErrors.tolerance ? true : undefined} aria-describedby={reconciliationFieldErrors.tolerance ? "reconciliation-tolerance-error" : undefined} onChange={() => {
           setReconciliationFieldErrors((current) => ({ ...current, tolerance: undefined }));
           setError("");
         }} />
         {reconciliationFieldErrors.tolerance && <span id="reconciliation-tolerance-error" className="field-error">{reconciliationFieldErrors.tolerance}</span>}
-        <button type="submit" disabled={refreshing || loading || dashboard?.portfolio_id !== portfolioId}>{copy.recordReconciliation}</button>
+        <Button type="submit" disabled={refreshing || loading || dashboard?.portfolio_id !== portfolioId}>{copy.recordReconciliation}</Button>
       </form>
       <p><Link className="text-link" href={portfolioPath(portfolioId, "returns")}>{copy.explainReturns}</Link></p>
       {reconciliations.length > 0 && <div className="reconciliation-history">
@@ -121,10 +126,10 @@ export function ReconciliationScreen({ portfolioId }: { portfolioId: string }) {
             <p>{copy.difference}: {moneyLabel(record.difference, record.currency)} · {copy.tolerance}: {moneyLabel(record.tolerance, record.currency)} · {copy.revision}: {record.portfolio_version}</p>
             <p role="status">{record.adjustment_entry_id ? copy.adjustmentRecorded : staleReconciliationIds.has(record.id) || dashboard?.portfolio.version !== record.portfolio_version ? copy.reconciliationOutdated : isWithinTolerance(record.difference, record.tolerance) ? copy.withinTolerance : copy.outsideTolerance}</p>
           </div>
-          {dashboard?.portfolio.version === record.portfolio_version && compareDecimals(record.difference, record.tolerance) === 1 && !record.adjustment_entry_id && !staleReconciliationIds.has(record.id) && <button type="button" onClick={() => void applyFee(record)}>{copy.applyFee}</button>}
+          {dashboard?.portfolio.version === record.portfolio_version && compareDecimals(record.difference, record.tolerance) === 1 && !record.adjustment_entry_id && !staleReconciliationIds.has(record.id) && <Button type="button" onClick={() => void applyFee(record)}>{copy.applyFee}</Button>}
           {record.adjustment_entry_id && <Link className="text-link" href={`${portfolioPath(portfolioId, "activity")}#entry-${encodeURIComponent(record.adjustment_entry_id)}`}>{copy.viewAdjustmentEntry}</Link>}
         </li>)}</ul>
       </div>}
-    </article>
+    </Card>
   );
 }

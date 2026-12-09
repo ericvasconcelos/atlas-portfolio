@@ -14,7 +14,7 @@ Look for extraction opportunities in the target area:
 
 - **Repeated components**: Similar UI patterns used 3+ times (buttons, cards, inputs)
 - **Hard-coded values**: Colors, spacing, typography, shadows that should be tokens
-- **Inconsistent variations**: Multiple implementations of the same concep
+- **Inconsistent variations**: Multiple implementations of the same concept
 - **Composition patterns**: Layout or interaction patterns that repeat (form rows, toolbar groups, empty states)
 - **Type styles**: Repeated font-size + weight + line-height combinations
 - **Animation patterns**: Repeated easing, duration, or keyframe combinations
@@ -50,7 +50,7 @@ Replace existing uses with the new shared versions:
 - **Test thoroughly**: Ensure visual and functional parity
 - **Delete dead code**: Remove the old implementations
 
-## Step 6: Documen
+## Step 6: Document
 
 Update design system documentation:
 

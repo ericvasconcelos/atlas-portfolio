@@ -1,4 +1,8 @@
 "use client";
+import { Alert } from "@/shared/ui/alert";
+import { Button } from "@/shared/ui/button";
+import styles from "./loading.module.css";
+import { Card } from "@/shared/ui/card";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -12,7 +16,7 @@ import { api, ApiError, localizedError } from "../shared/api/client";
 import type { Locale, Messages } from "../shared/i18n/config";
 import { portfolioPath } from "../shared/routes/portfolios";
 import { decimalParts, formatDateLabel, formatMoneyLabel } from "../shared/ui/format";
-import { SkeletonFields, SkeletonHeading, SkeletonMetrics, SkeletonTable, skeletonBarClass, skeletonCardBodyClass, skeletonCardClass, skeletonCardHeadingClass } from "../shared/ui/skeleton";
+import { SkeletonFields, SkeletonHeading, SkeletonMetrics, SkeletonTable, skeletonBarClass, skeletonCardBodyClass, skeletonCardClass, skeletonCardHeadingClass } from "../shared/ui/skeleton-compositions";
 import { ActivePortfolioProvider, type Asset } from "./active-portfolio";
 import { getSession, signOut as endSession, type Session } from "./session-api";
 import { useWorkspaceHeaderPublisher, type WorkspaceHeaderInfo } from "./workspace-header-context";
@@ -88,7 +92,7 @@ function PageSkeleton({ page, detail = false }: { page: SkeletonPage; detail?: b
   const formCardClass = `${skeletonCardClass} ${skeletonCardBodyClass} page-skeleton-form-card`;
 
   return (
-    <div className="page-skeleton mx-auto grid w-full max-w-[1200px] content-start gap-[14px] max-[760px]:gap-[10px]" data-skeleton-page={page} aria-hidden="true">
+    <div className={`page-skeleton ${styles.pageSkeleton}`} data-skeleton-page={page} aria-hidden="true">
       <SkeletonHeading />
       {page === "portfolios" && <>
         <div className="page-skeleton-portfolios grid grid-cols-[5fr_7fr] gap-[14px] max-[760px]:grid-cols-1">
@@ -570,7 +574,7 @@ export default function PortfolioApp({ children, copy, hideValues, locale }: { c
         {navigationItems.map((item) => (
           <li key={item.label}>
             {item.href
-              ? <Link className="workspace-navigation-link" href={item.href} aria-current={item.active ? "page" : undefined} onClick={() => { setMobileNavigationOpen(false); mobileMenuButtonRef.current?.focus(); }}><NavigationIcon name={item.icon} /><span>{item.label}</span></Link>
+              ? <Link className="workspace-navigation-link" href={item.href} aria-current={item.active ? "page" : undefined} onClick={() => { const closeMobileMenu = mobileNavigationOpen; setMobileNavigationOpen(false); if (closeMobileMenu) mobileMenuButtonRef.current?.focus(); }}><NavigationIcon name={item.icon} /><span>{item.label}</span></Link>
               : <span className="workspace-navigation-link is-disabled" aria-disabled="true"><NavigationIcon name={item.icon} /><span>{item.label}</span></span>}
           </li>
         ))}
@@ -584,12 +588,12 @@ export default function PortfolioApp({ children, copy, hideValues, locale }: { c
         <strong>{copy.signedInAs}</strong>
         <span>{session?.user?.display_name ?? session?.user?.email}</span>
       </div>
-      <button type="button" className="quiet-button" onClick={signOut}>{copy.signOut}</button>
+      <Button type="button" className="quiet-button" onClick={signOut} variant="ghost">{copy.signOut}</Button>
     </div>
   );
   const workspaceMessages = (
     <>
-      {error && <div role="alert" className="error-message"><p>{error}</p>{portfolioListError && <button type="button" onClick={() => void refreshPortfolios()}>{copy.retry}</button>}{selectedReadError && selectedId && <button type="button" onClick={() => void refreshSelected(selectedId, true)}>{copy.retry}</button>}{featureRetry?.path === pathname && <button type="button" onClick={featureRetry.retry}>{copy.retry}</button>}</div>}
+      {error && <Alert variant="destructive" className="error-message"><p>{error}</p>{portfolioListError && <Button type="button" onClick={() => void refreshPortfolios()}>{copy.retry}</Button>}{selectedReadError && selectedId && <Button type="button" onClick={() => void refreshSelected(selectedId, true)}>{copy.retry}</Button>}{featureRetry?.path === pathname && <Button type="button" onClick={featureRetry.retry}>{copy.retry}</Button>}</Alert>}
       {notice && <p role="status" className="success-message">{notice}</p>}
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{selectedStatus}</p>
     </>
@@ -597,7 +601,7 @@ export default function PortfolioApp({ children, copy, hideValues, locale }: { c
   function renderWorkspace(content: React.ReactNode, busy = false) {
     return (
       <section className={`workspace${mobileNavigationOpen ? " sidebar-open" : ""}`} aria-label={copy.workspace}>
-        <button className="sidebar-backdrop" type="button" aria-label={copy.closeNavigation} tabIndex={mobileNavigationOpen ? 0 : -1} onClick={() => setMobileNavigationOpen(false)} />
+        <Button className="sidebar-backdrop" type="button" aria-label={copy.closeNavigation} tabIndex={mobileNavigationOpen ? 0 : -1} onClick={() => setMobileNavigationOpen(false)} />
         <aside
           ref={mobileSidebarRef}
           id="workspace-sidebar"
@@ -609,7 +613,7 @@ export default function PortfolioApp({ children, copy, hideValues, locale }: { c
           {workspaceNavigation}
           <div className="sidebar-account-area">
             {sidebarAccount}
-            <button ref={mobileCloseButtonRef} className="mobile-sidebar-close" type="button" onClick={() => { setMobileNavigationOpen(false); mobileMenuButtonRef.current?.focus(); }}>{copy.closeNavigation}</button>
+            <Button ref={mobileCloseButtonRef} className="mobile-sidebar-close" variant="outline" type="button" onClick={() => { setMobileNavigationOpen(false); mobileMenuButtonRef.current?.focus(); }}>{copy.closeNavigation}</Button>
           </div>
         </aside>
         <div className="workspace-main">
@@ -624,7 +628,7 @@ export default function PortfolioApp({ children, copy, hideValues, locale }: { c
 
   if (loading || !session?.authenticated) {
     return (
-      <section className="loading-layout grid min-h-[calc(100vh-70px)] w-full max-w-none grid-cols-[246px_minmax(0,1fr)] m-0 bg-canvas p-0 max-[980px]:grid-cols-[226px_minmax(0,1fr)] max-[760px]:block max-[760px]:min-h-[calc(100vh-62px)]" aria-busy="true" aria-label={loadingLabel}>
+      <section className={`loading-layout ${styles.loadingLayout}`} aria-busy="true" aria-label={loadingLabel}>
         <p className="sr-only" role="status">{loadingLabel}</p>
         <aside className="loading-sidebar fixed z-10 top-[70px] bottom-0 left-0 flex w-[246px] flex-col bg-nav-bg px-[13px] pt-5 pb-[14px] max-[980px]:w-[226px] max-[760px]:hidden" aria-hidden="true">
           <div className="loading-navigation-items grid gap-[5px]">
@@ -647,7 +651,7 @@ export default function PortfolioApp({ children, copy, hideValues, locale }: { c
       <div className="workspace-grid">
         <div className="unavailable-portfolio panel">
           <h1 id="portfolio-unavailable-heading" tabIndex={-1}>{copy.portfolioUnavailable}</h1>
-          <Link className="button-link" href="/portfolios">{copy.portfolios}</Link>
+          <Button render={<Link href="/portfolios" />} className="button-link">{copy.portfolios}</Button>
         </div>
       </div>,
     );
@@ -670,7 +674,7 @@ export default function PortfolioApp({ children, copy, hideValues, locale }: { c
 
   return renderWorkspace(
       <div className="workspace-grid" aria-busy={selectedLoading}>
-        {!selectedId && <article className="panel empty-panel"><h1>{copy.noPortfolio}</h1></article>}
+        {!selectedId && <Card as="article" className="panel empty-panel"><h1>{copy.noPortfolio}</h1></Card>}
 
         {routeSection === "" && (
           <PortfolioOverviewDataProvider value={{ dashboard, copy, moneyLabel, dateLabel }}>

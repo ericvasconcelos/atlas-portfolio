@@ -1,0 +1,36 @@
+.scope {}
+
+@layer components {
+:global(.history-panel) {
+grid-column: span 12;
+}
+
+:global(#transaction-form:focus-visible) {
+outline: 3px solid var(--accent); outline-offset: 3px;
+}
+
+:global(#transaction-form) {
+scroll-margin-top: 24px;
+}
+
+:global(.history-panel) {
+grid-column: 1 / -1;
+}
+
+:global(.history-panel tr:focus) {
+outline: 3px solid var(--accent); outline-offset: -3px; background: var(--hover);
+}
+
+:global(.history-panel td), :global(.history-panel th) {
+white-space: nowrap;
+}
+
+:global(.history-panel tbody th) {
+text-transform: capitalize;
+}
+
+:global(.history-panel tr:focus) {
+outline-color: var(--accent); background: var(--accent-soft);
+}
+
+}

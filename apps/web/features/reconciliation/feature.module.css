@@ -1,0 +1,12 @@
+.scope {}
+
+@layer components {
+:global(.reconciliation-history li strong) {
+font-weight: 600;
+}
+
+:global(.reconciliation-history li button) {
+min-height: 32px; font-size: 12px;
+}
+
+}

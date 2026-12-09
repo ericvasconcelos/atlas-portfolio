@@ -1,0 +1,74 @@
+.scope {}
+
+@layer components {
+:global(.metrics-panel) {
+grid-column: span 8;
+}
+
+:global(.portfolio-index) {
+display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; padding-top: 22px; align-items: start;
+}
+
+:global(.portfolio-index > h1) {
+grid-column: 1 / -1; margin: 0; font-family: "IBM Plex Sans", sans-serif; font-size: clamp(34px, 5vw, 50px); font-weight: 400; letter-spacing: -.035em;
+}
+
+:global(.portfolio-index > .portfolio-panel) {
+grid-column: span 5;
+}
+
+:global(.portfolio-index > .portfolio-list-panel) {
+grid-column: span 7;
+}
+
+:global(.portfolio-list-panel h2) {
+margin-top: 7px;
+}
+
+:global(.portfolio-list) {
+display: grid; gap: 8px; margin: 0; padding: 0; list-style: none;
+}
+
+:global(.portfolio-list a) {
+display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--surface-muted); padding: 12px 14px; color: var(--text); text-decoration: none;
+}
+
+:global(.portfolio-list a:hover) {
+border-color: var(--input-border); background: var(--hover);
+}
+
+:global(.overview-panel) {
+grid-column: 1 / -1;
+}
+
+:global(.overview-panel > .supporting-copy) {
+margin: 0 0 18px;
+}
+
+:global(.overview-panel > .supporting-copy) {
+margin-top: 7px; color: var(--muted);
+}
+
+:global(.portfolio-index) {
+grid-template-columns: repeat(12,minmax(0,1fr)); gap: 15px; max-width: 1200px; margin: 0 auto; padding-top: 0;
+}
+
+:global(.portfolio-index > h1) {
+margin: 0;
+}
+
+:global(.portfolio-list a) {
+border-color: var(--line); border-radius: 8px; background: var(--surface-muted); color: var(--text); transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+:global(.portfolio-list a:hover) {
+border-color: var(--accent); background: var(--surface);
+}
+
+@media (max-width: 850px) {
+:global(.portfolio-index > .portfolio-panel), :global(.portfolio-index > .portfolio-list-panel) {
+grid-column: 1 / -1;
+}
+}
+
+}

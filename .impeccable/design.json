@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T18:37:20Z",
+  "generatedAt": "2026-12-09T11:20:30Z",
   "title": "Design System: Atlas Portfolio",
   "extensions": {
     "colorMeta": {
@@ -675,49 +675,81 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Primary action with clear hover and keyboard states.",
+      "description": "Primary action with petrol accent, hover feedback, and visible keyboard focus.",
       "html": "<button class=\"ds-button-primary\" type=\"button\">Continue</button>",
-      "css": ".ds-button-primary{min-height:39px;padding:9px 14px;border:1px solid var(--accent);border-radius:7px;background:var(--accent);color:var(--accent-ink);font:600 14px \"IBM Plex Sans\",sans-serif;cursor:pointer;transition:background-color 160ms ease,border-color 160ms ease}.ds-button-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}.ds-button-primary:focus-visible{outline:3px solid var(--accent);outline-offset:3px}"
+      "css": ".ds-button-primary{display:inline-flex;min-height:39px;align-items:center;justify-content:center;padding:9px 14px;border:1px solid var(--accent);border-radius:7px;background:var(--accent);color:var(--accent-ink);font:500 14px \"IBM Plex Sans\",sans-serif;white-space:nowrap;cursor:pointer;transition:background-color 150ms cubic-bezier(.4,0,.2,1),border-color 150ms cubic-bezier(.4,0,.2,1)}.ds-button-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}.ds-button-primary:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:0}.ds-button-primary:disabled{pointer-events:none;opacity:.5}"
     },
     {
-      "name": "Prominent Sign-in Button",
+      "name": "Outline Button",
       "kind": "button",
-      "refersTo": "button-primary",
-      "description": "Full-width public entry action.",
-      "html": "<button class=\"ds-button-sign-in\" type=\"button\">Sign in</button>",
-      "css": ".ds-button-sign-in{display:flex;width:100%;min-height:48px;align-items:center;justify-content:center;padding:12px 17px;border:1px solid var(--accent);border-radius:9px;background:var(--accent);color:var(--accent-ink);font:600 14px \"IBM Plex Sans\",sans-serif;cursor:pointer;transition:background-color 160ms ease}.ds-button-sign-in:hover{background:var(--accent-hover)}.ds-button-sign-in:focus-visible{outline:3px solid var(--accent);outline-offset:3px}"
+      "refersTo": "button-outline",
+      "description": "Quiet bordered action for secondary choices and controls.",
+      "html": "<button class=\"ds-button-outline\" type=\"button\">View details</button>",
+      "css": ".ds-button-outline{display:inline-flex;min-height:39px;align-items:center;justify-content:center;padding:9px 14px;border:1px solid var(--input-border);border-radius:7px;background:transparent;color:var(--text);font:500 14px \"IBM Plex Sans\",sans-serif;white-space:nowrap;cursor:pointer;transition:background-color 150ms cubic-bezier(.4,0,.2,1),color 150ms cubic-bezier(.4,0,.2,1)}.ds-button-outline:hover{background:var(--hover)}.ds-button-outline:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:0}.ds-button-outline:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Tonal action that stays distinct from the primary accent.",
+      "html": "<button class=\"ds-button-secondary\" type=\"button\">Save draft</button>",
+      "css": ".ds-button-secondary{display:inline-flex;min-height:39px;align-items:center;justify-content:center;padding:9px 14px;border:1px solid transparent;border-radius:7px;background:var(--surface-muted);color:var(--text);font:500 14px \"IBM Plex Sans\",sans-serif;white-space:nowrap;cursor:pointer;transition:background-color 150ms cubic-bezier(.4,0,.2,1)}.ds-button-secondary:hover{background:color-mix(in oklch,var(--surface-muted),var(--text) 5%)}.ds-button-secondary:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:0}.ds-button-secondary:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low-emphasis action with a restrained accent-tinted hover state.",
+      "html": "<button class=\"ds-button-ghost\" type=\"button\">More options</button>",
+      "css": ".ds-button-ghost{display:inline-flex;min-height:39px;align-items:center;justify-content:center;padding:9px 14px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--text);font:500 14px \"IBM Plex Sans\",sans-serif;white-space:nowrap;cursor:pointer;transition:background-color 150ms cubic-bezier(.4,0,.2,1),color 150ms cubic-bezier(.4,0,.2,1)}.ds-button-ghost:hover{background:var(--accent-soft);color:var(--accent-hover)}.ds-button-ghost:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:0}.ds-button-ghost:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Destructive Button",
+      "kind": "button",
+      "refersTo": "button-destructive",
+      "description": "Cautious destructive action using the semantic negative color.",
+      "html": "<button class=\"ds-button-destructive\" type=\"button\">Remove item</button>",
+      "css": ".ds-button-destructive{display:inline-flex;min-height:39px;align-items:center;justify-content:center;padding:9px 14px;border:1px solid transparent;border-radius:7px;background:color-mix(in oklab,var(--negative) 10%,transparent);color:var(--negative);font:500 14px \"IBM Plex Sans\",sans-serif;white-space:nowrap;cursor:pointer;transition:background-color 150ms cubic-bezier(.4,0,.2,1)}.ds-button-destructive:hover{background:color-mix(in oklab,var(--negative) 20%,transparent)}.ds-button-destructive:focus-visible{outline:3px solid color-mix(in srgb,var(--negative) 20%,transparent);outline-offset:0}.ds-button-destructive:disabled{pointer-events:none;opacity:.5}"
+    },
+    {
+      "name": "Link Button",
+      "kind": "button",
+      "refersTo": "button-link",
+      "description": "Inline action that reads as a text link and underlines on hover.",
+      "html": "<button class=\"ds-button-link\" type=\"button\">Open report</button>",
+      "css": ".ds-button-link{display:inline-flex;min-height:0;align-items:center;justify-content:center;padding:0;border:0;border-radius:0;background:transparent;color:var(--accent);font:500 14px \"IBM Plex Sans\",sans-serif;text-underline-offset:4px;cursor:pointer;transition:color 150ms cubic-bezier(.4,0,.2,1)}.ds-button-link:hover{background:transparent;color:var(--accent-hover);text-decoration:underline}.ds-button-link:focus-visible{outline:3px solid color-mix(in srgb,var(--accent) 50%,transparent);outline-offset:2px}.ds-button-link:disabled{pointer-events:none;opacity:.5}"
     },
     {
       "name": "Text Field",
       "kind": "input",
       "refersTo": "text-field",
-      "description": "Labeled form control with visible focus.",
+      "description": "Labeled, full-width field with a visible accent focus ring.",
       "html": "<label class=\"ds-field\"><span>Portfolio name</span><input type=\"text\" placeholder=\"Long-term portfolio\"></label>",
-      "css": ".ds-field{display:grid;gap:8px;color:var(--text);font:600 12px \"IBM Plex Sans\",sans-serif}.ds-field input{min-height:41px;padding:8px 10px;border:1px solid var(--input-border);border-radius:7px;background:var(--surface);color:var(--text);font:400 14px \"IBM Plex Sans\",sans-serif}.ds-field input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.ds-field input::placeholder{color:var(--muted)}"
+      "css": ".ds-field{display:grid;gap:8px;color:var(--text);font:500 14px \"IBM Plex Sans\",sans-serif}.ds-field input{width:100%;min-width:0;height:41px;padding:4px 10px;border:1px solid var(--input-border);border-radius:7px;background:var(--surface);color:var(--text);font:400 14px \"IBM Plex Sans\",sans-serif;transition:border-color 150ms cubic-bezier(.4,0,.2,1),background-color 150ms cubic-bezier(.4,0,.2,1)}.ds-field input::placeholder{color:var(--text-muted)}.ds-field input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.ds-field input:disabled{cursor:not-allowed;opacity:.5}"
+    },
+    {
+      "name": "Native Select",
+      "kind": "input",
+      "refersTo": "native-select",
+      "description": "Native select with a custom chevron and the same focus treatment as text fields.",
+      "html": "<label class=\"ds-select\"><span>Base currency</span><span class=\"ds-select-control\"><select><option>USD</option><option>EUR</option></select><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"/></svg></span></label>",
+      "css": ".ds-select{display:grid;gap:8px;color:var(--text);font:500 14px \"IBM Plex Sans\",sans-serif}.ds-select-control{position:relative;display:block}.ds-select select{width:100%;height:41px;appearance:none;padding:4px 32px 4px 10px;border:1px solid var(--input-border);border-radius:7px;background:var(--surface);color:var(--text);font:400 14px \"IBM Plex Sans\",sans-serif;cursor:pointer}.ds-select select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.ds-select svg{position:absolute;top:50%;right:10px;width:16px;height:16px;transform:translateY(-50%);fill:none;stroke:var(--text-muted);stroke-width:2;pointer-events:none}"
     },
     {
       "name": "Workspace Panel",
       "kind": "card",
       "refersTo": "card",
-      "description": "Flat bordered surface for one related workflow.",
-      "html": "<article class=\"ds-panel\"><h3>Portfolio activity</h3><p>Review sourced changes and reference dates.</p></article>",
-      "css": ".ds-panel{padding:21px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font-family:\"IBM Plex Sans\",sans-serif}.ds-panel h3{margin:0 0 12px;font-size:18px;font-weight:650;letter-spacing:-.025em}.ds-panel p{margin:0;color:var(--muted);font-size:14px;line-height:1.6}"
+      "description": "Flat, bordered surface for one related workflow or group of financial data.",
+      "html": "<article class=\"ds-panel\"><h2>Portfolio activity</h2><p>Review sourced changes and reference dates.</p></article>",
+      "css": ".ds-panel{display:flex;min-width:0;flex-direction:column;gap:16px;padding:21px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:400 14px/1.6 \"IBM Plex Sans\",sans-serif}.ds-panel h2{margin:7px 0 18px;font-size:27px;font-weight:650;letter-spacing:-.025em}.ds-panel p{margin:0;color:var(--text-muted)}"
     },
     {
       "name": "Active Navigation Link",
       "kind": "nav",
       "refersTo": "workspace-navigation",
-      "description": "URL-derived active state in the petrol workspace rail.",
-      "html": "<nav aria-label=\"Portfolio navigation\"><a class=\"ds-nav-link\" href=\"#overview\" aria-current=\"page\">Overview</a></nav>",
-      "css": ".ds-nav-link{display:flex;min-height:43px;align-items:center;padding:8px 10px;border-radius:7px;color:var(--nav-muted);font:560 13px \"IBM Plex Sans\",sans-serif;text-decoration:none;transition:background-color 160ms ease,color 160ms ease}.ds-nav-link[aria-current=\"page\"]{background:var(--nav-active-bg);color:var(--nav-active-text);font-weight:680}.ds-nav-link:focus-visible{outline:3px solid #7bd7cb;outline-offset:2px}"
-    },
-    {
-      "name": "Incomplete Data Status",
-      "kind": "custom",
-      "refersTo": "status-incomplete",
-      "description": "Text-led warning that preserves unavailable financial values.",
-      "html": "<p class=\"ds-status\" role=\"status\">Required price data is unavailable; the total is incomplete.</p>",
-      "css": ".ds-status{margin:0;padding:10px 12px;border:1px solid var(--negative);border-radius:6px;background:var(--negative-bg);color:var(--negative);font:400 13px/1.55 \"IBM Plex Sans\",sans-serif}"
+      "description": "URL-derived current route in the dark petrol workspace navigation.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Portfolio navigation\"><a href=\"#overview\" aria-current=\"page\">Overview</a><a href=\"#activity\">Activity</a></nav>",
+      "css": ".ds-nav{display:grid;gap:2px;padding:12px;background:var(--nav-bg);font-family:\"IBM Plex Sans\",sans-serif}.ds-nav a{display:flex;min-height:43px;align-items:center;gap:11px;padding:8px 10px;border-radius:7px;color:var(--nav-muted);font-size:13px;font-weight:560;text-decoration:none;transition:background-color 160ms ease,color 160ms ease}.ds-nav a[aria-current=\"page\"]{background:var(--nav-active-bg);color:var(--nav-active-text);font-weight:680}.ds-nav a:hover:not([aria-current=\"page\"]){background:#ffffff12;color:var(--nav-text)}.ds-nav a:focus-visible{outline:3px solid #7bd7cb;outline-offset:2px}"
     }
   ],
   "narrative": {
