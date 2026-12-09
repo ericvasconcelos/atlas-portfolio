@@ -41,6 +41,13 @@ async function uploadCsv(page: Page, content: string, filename: string) {
 }
 
 test("reopens preview and partial import batches from history after a new session", async ({ page }) => {
+  await page.context().clearCookies({ name: "atlas_session" });
+  await page.route("**/api/auth/logout", async (route) => {
+    await route.fulfill({
+      json: { logged_out: true },
+      headers: { "set-cookie": "atlas_session=; Path=/; Max-Age=0; SameSite=Lax" },
+    });
+  });
   await signIn(page);
   const portfolioName = `Import history ${Date.now()}`;
   await page.getByLabel("Portfolio name").fill(portfolioName);

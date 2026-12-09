@@ -7,6 +7,9 @@ async function mockWorkspace(
   page: Page,
   options: { authenticated?: boolean; holdList?: boolean; holdEntry?: boolean } = {},
 ) {
+  if (options.authenticated === false) {
+    await page.context().clearCookies({ name: "atlas_session" });
+  }
   const portfolioList = Promise.withResolvers<void>();
   const entryPost = Promise.withResolvers<void>();
   const requests: string[] = [];
@@ -95,15 +98,18 @@ test("redirects an unknown section after the authenticated portfolio list resolv
   await expect(page.getByRole("heading", { name: portfolio.name })).toBeVisible();
 });
 
-test("keeps an unknown section on a signed-out deep link without requesting portfolio data", async ({ page }) => {
+test("renders the public home for a visitor opening a private deep link", async ({ page }) => {
   const { requests } = await mockWorkspace(page, { authenticated: false });
   const unknownPath = `${portfolioPath}/unknown-section`;
 
   await page.goto(unknownPath);
 
-  await expect(page.getByRole("heading", { name: /sign in with a local demo account/i })).toBeVisible();
-  await expect(page).toHaveURL(unknownPath);
-  expect(requests).toEqual(["GET /auth/session"]);
+  await expect(page.getByRole("heading", { name: "Your investment decisions begin with clarity." })).toBeVisible();
+  const publicUrl = new URL(page.url());
+  expect(publicUrl.pathname).toBe("/");
+  expect(publicUrl.searchParams.get("return_to")).toBe(unknownPath);
+  await expect(page.locator(".workspace")).toHaveCount(0);
+  expect(requests).toEqual([]);
 });
 
 test("keeps the first section and detail ID on legacy links with extra segments", async ({ page }) => {
@@ -122,7 +128,7 @@ test("keeps the first section and detail ID on legacy links with extra segments"
   await expect(page).toHaveURL(batchTail);
 });
 
-test("restores focus after Escape and moves it to the destination after mobile navigation", async ({ page }) => {
+test("restores focus to the mobile menu trigger after Escape and navigation", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 });
   await mockWorkspace(page);
   await page.goto(portfolioPath);
@@ -141,13 +147,13 @@ test("restores focus after Escape and moves it to the destination after mobile n
   await trigger.press("Enter");
   await expect(close).toBeFocused();
   await drawer.getByRole("link", { name: "Activity", exact: true }).press("Enter");
-  await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeFocused();
+  await expect(trigger).toBeFocused();
   await expect(drawer).toHaveCount(0);
 
   await trigger.press("Enter");
   await expect(close).toBeFocused();
   await drawer.getByRole("link", { name: "Overview", exact: true }).press("Enter");
-  await expect(heading).toBeFocused();
+  await expect(trigger).toBeFocused();
   await expect(drawer).toHaveCount(0);
 });
 

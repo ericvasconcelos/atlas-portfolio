@@ -44,15 +44,14 @@ export function ReturnsScreen({ portfolioId }: { portfolioId: string }) {
 
   return (
     <article className="panel returns-panel" aria-busy={loading}>
-      <p className="eyebrow">{copy.syntheticExample}</p>
       <h1 id="returns-heading" tabIndex={-1}>{copy.explainReturns}</h1>
+      <p className="supporting-copy"><strong>{copy.syntheticExample}.</strong> {copy.fictionalAttributionNotice}</p>
 
       {loading && !example && <div className="page-skeleton-inline" aria-hidden="true">
         <SkeletonMetrics />
         <SkeletonTable rows={5} columns={4} />
       </div>}
       {example && <>
-        <p className="supporting-copy">{copy.fictionalAttributionNotice}</p>
         <p className="supporting-copy">{copy.attributionMethod}: {example.method}</p>
         {example.completeness === "incomplete" && <p className="incomplete-message" role="status">{copy.attributionIncomplete}: {example.gaps.join(", ")}</p>}
         <div className="metric-grid metric-grid-three">

@@ -64,7 +64,7 @@ services:
       OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-atlas-local-secret}
       OIDC_ISSUER: ${OIDC_ISSUER:-http://localhost:8080/realms/atlas}
       OIDC_INTERNAL_URL: ${OIDC_INTERNAL_URL:-http://keycloak:8080/realms/atlas}
-      OIDC_CALLBACK: ${OIDC_CALLBACK:-http://localhost:8000/auth/callback}
+      OIDC_CALLBACK: ${OIDC_CALLBACK:-http://localhost:3010/api/auth/callback}
       WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3010}
       ATLAS_DASHBOARD_AS_OF: ${ATLAS_DASHBOARD_AS_OF:-}
       S3_ENDPOINT: http://storage:8333
@@ -139,8 +139,11 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3010}
     environment:
       API_URL: http://api:8000
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3010}
     ports:
       - "127.0.0.1:${WEB_PORT:-3010}:3010"
     depends_on:

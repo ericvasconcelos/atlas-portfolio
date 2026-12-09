@@ -10,11 +10,17 @@ function createDeferred() {
 }
 
 async function installApi(page: Page, authenticated = true, options: { holdSession?: boolean; csvValidationFailureOnce?: boolean; reconciliationValidationFailureOnce?: boolean; ledgerEntry?: boolean } = {}) {
+  if (!authenticated) {
+    await page.context().clearCookies({ name: "atlas_session" });
+  }
   const session = createDeferred();
   let csvPosts = 0;
   let reconciliationPosts = 0;
   await page.route("**/api/auth/logout", async (route) => {
-    await route.fulfill({ json: { logged_out: true } });
+    await route.fulfill({
+      json: { logged_out: true },
+      headers: { "set-cookie": "atlas_session=; Path=/; Max-Age=0; SameSite=Lax" },
+    });
   });
   await page.route("**/api/v1/**", async (route: Route) => {
     const request = route.request();
@@ -173,7 +179,7 @@ async function openWorkspace(page: Page) {
 }
 
 async function expectNoAxeViolations(page: Page) {
-  await expect(page).toHaveTitle("Atlas Portfolio");
+  await expect(page).toHaveTitle(/Atlas Portfolio/);
 
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
@@ -189,18 +195,18 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-test("has no axe WCAG A/AA violations on the signed-out screen", async ({ page }) => {
+test("has no axe WCAG A/AA violations on the public home", async ({ page }) => {
   await installApi(page, false);
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /sign in with a local demo account/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your investment decisions begin with clarity." })).toBeVisible();
 
   await expectNoAxeViolations(page);
 });
 
 test("keeps the skip-link target focused while the workspace loads", async ({ page }) => {
   const { releaseSession } = await installApi(page, true, { holdSession: true });
-  await page.goto("/");
-  await expect(page.getByRole("region", { name: "Loading portfolio data…" })).toHaveAttribute("aria-busy", "true");
+  await page.goto("/portfolios");
+  await expect(page.getByRole("region", { name: "Loading portfolios…" })).toHaveAttribute("aria-busy", "true");
 
   const skipLink = page.getByRole("link", { name: "Skip to portfolio workspace" });
   await page.keyboard.press("Tab");
@@ -225,7 +231,6 @@ test("supports the skip link and keyboard traversal across the workspace", async
   await expect(page.locator("#portfolio-workspace")).toBeFocused();
 
   const tabStops = [
-    page.locator(".workspace-sidebar").getByRole("link", { name: "Atlas Portfolio home" }),
     page.getByRole("link", { name: "Portfolios" }),
     page.getByRole("link", { name: "Overview", exact: true }),
     page.getByRole("link", { name: "Activity", exact: true }),
@@ -272,16 +277,16 @@ test("announces ledger transaction kinds in the selected interface language", as
   await expect(portugueseTable.getByRole("row").nth(1)).toContainText("Depósito");
 });
 
-test("signs out and moves focus to the sign-in heading", async ({ page }) => {
+test("signs out to the public home without moving focus automatically", async ({ page }) => {
   await openWorkspace(page);
   await page.getByRole("button", { name: "Sign out" }).click();
 
-  const signInHeading = page.getByRole("heading", { name: /sign in with a local demo account/i });
-  await expect(signInHeading).toBeVisible();
-  await expect(signInHeading).toBeFocused();
+  const publicHeading = page.getByRole("heading", { name: "Your investment decisions begin with clarity." });
+  await expect(publicHeading).toBeVisible();
+  await expect(publicHeading).not.toBeFocused();
 });
 
-test("moves route focus when session storage is unavailable", async ({ page }) => {
+test("does not move focus automatically on initial or common route navigation", async ({ page }) => {
   await installApi(page);
   await page.addInitScript(() => {
     Object.defineProperty(window, "sessionStorage", {
@@ -292,9 +297,11 @@ test("moves route focus when session storage is unavailable", async ({ page }) =
   await page.goto("/portfolios/portfolio-a");
 
   const overviewHeading = page.getByRole("heading", { name: "Demo portfolio" });
-  await expect(overviewHeading).toBeFocused();
-  await page.getByRole("link", { name: "Activity", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeFocused();
+  await expect(overviewHeading).not.toBeFocused();
+  const activityLink = page.getByRole("link", { name: "Activity", exact: true });
+  await activityLink.click();
+  await expect(activityLink).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Activity", exact: true })).not.toBeFocused();
 });
 
 test("has no axe WCAG A/AA violations across workspace destinations and CSV preview", async ({ page }) => {

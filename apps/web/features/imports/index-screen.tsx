@@ -88,7 +88,6 @@ export function ImportIndexScreen({ portfolioId }: { portfolioId: string }) {
 
   return (
     <article className="panel import-panel">
-      <p className="eyebrow">{copy.statements}</p>
       <h1 id="import-heading" tabIndex={-1}>{copy.uploadCsv}</h1>
       <p className="supporting-copy">{copy.importHelp}</p>
       <form className="stack-form" aria-labelledby="import-heading" onSubmit={createPreview}>

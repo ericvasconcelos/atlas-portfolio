@@ -92,7 +92,6 @@ export function ReconciliationScreen({ portfolioId }: { portfolioId: string }) {
 
   return (
     <article className="panel reconciliation-panel" aria-busy={loading || refreshing}>
-      <p className="eyebrow">{copy.cashControl}</p>
       <h1 id="reconciliation-heading" tabIndex={-1}>{copy.reconcile}</h1>
       <div className="metric-grid reconciliation-metrics">
         <div><span>{copy.currentLedgerCash}</span><strong>{moneyLabel(dashboard?.cash, currency)}</strong></div>

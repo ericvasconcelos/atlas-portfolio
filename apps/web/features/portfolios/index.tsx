@@ -38,11 +38,10 @@ export function PortfolioIndex() {
     <div className="portfolio-index">
       <h1 id="portfolio-list-heading" tabIndex={-1}>{copy.portfolios}</h1>
       <article className="panel portfolio-panel">
-        <p className="eyebrow">{copy.workspace}</p>
         <h2 id="portfolio-heading" tabIndex={-1}>{copy.createPortfolio}</h2>
         <form className="stack-form" aria-labelledby="portfolio-heading" onSubmit={submit}>
           <label htmlFor="portfolio-name">{copy.portfolioName}</label>
-          <input id="portfolio-name" name="name" required minLength={2} maxLength={80} />
+          <input id="portfolio-name" name="name" placeholder={copy.portfolioNamePlaceholder} required minLength={2} maxLength={80} />
           <label htmlFor="portfolio-currency">{copy.currency}</label>
           <select id="portfolio-currency" name="base_currency" defaultValue="BRL">
             <option value="BRL">BRL — {copy.brazilianReal}</option>

@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { expectAppUrl } from "./navigation";
 
+test.beforeEach(async ({ page }) => {
+  await page.context().clearCookies({ name: "atlas_session" });
+});
+
 test("reconciles a missing sale fee and keeps both runs", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Sign in" }).click();
@@ -219,7 +223,7 @@ test("reopens a persistent BRL 200 deposit", async ({ page }) => {
   await page.getByLabel(/username or email/i).fill("atlas-investor");
   await page.getByRole("textbox", { name: "Password" }).fill("atlas-investor-demo");
   await page.getByRole("button", { name: "Sign In" }).click();
-  await expect(page).toHaveURL(/\/$/);
+  await expectAppUrl(page, /\/portfolios$/);
 
   const portfolioPicker = page.getByLabel("Choose a portfolio");
   await expect(portfolioPicker).toBeVisible();

@@ -1,6 +1,6 @@
 import os
 import secrets
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode, urlsplit
 
 import httpx
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
@@ -21,8 +21,26 @@ OIDC_ISSUER = os.getenv("OIDC_ISSUER", "http://localhost:8080/realms/atlas").rst
 OIDC_INTERNAL_URL = os.getenv("OIDC_INTERNAL_URL", "http://keycloak:8080/realms/atlas").rstrip("/")
 OIDC_CLIENT_ID = os.getenv("OIDC_CLIENT_ID", "atlas-web")
 OIDC_CLIENT_SECRET = os.getenv("OIDC_CLIENT_SECRET", "atlas-local-secret")
-OIDC_CALLBACK = os.getenv("OIDC_CALLBACK", "http://localhost:8000/auth/callback")
+OIDC_CALLBACK = os.getenv("OIDC_CALLBACK", "http://localhost:3010/api/auth/callback")
 WEB_ORIGIN = os.getenv("WEB_ORIGIN", "http://localhost:3010")
+SUPPORTED_UI_LOCALES = {"en-US", "pt-BR", "es"}
+SUPPORTED_UI_THEMES = {"light", "dark"}
+
+
+def workspace_return_path(value: str | None) -> str | None:
+    if not value:
+        return None
+    decoded = unquote(value)
+    parsed = urlsplit(decoded)
+    if "\\" in decoded or any(ord(character) < 32 for character in decoded):
+        return None
+    if parsed.scheme or parsed.netloc or parsed.path.startswith("//"):
+        return None
+    if any(segment in {".", ".."} for segment in parsed.path.split("/")):
+        return None
+    if parsed.path != "/portfolios" and not parsed.path.startswith("/portfolios/"):
+        return None
+    return value
 
 
 def set_session_cookies(response: Response, token: str, csrf: str) -> None:
@@ -47,17 +65,29 @@ def set_session_cookies(response: Response, token: str, csrf: str) -> None:
 
 
 @router.get("/auth/login", include_in_schema=False)
-def oidc_login(response: Response):
+def oidc_login(request: Request, response: Response):
     state = secrets.token_urlsafe(32)
-    query = urlencode({
+    parameters = {
         "client_id": OIDC_CLIENT_ID,
         "redirect_uri": OIDC_CALLBACK,
         "response_type": "code",
         "scope": "openid profile email",
         "state": state,
-    })
+    }
+    locale = request.query_params.get("ui_locales")
+    if locale in SUPPORTED_UI_LOCALES:
+        parameters["ui_locales"] = locale
+    theme = request.query_params.get("ui_theme")
+    if theme in SUPPORTED_UI_THEMES:
+        parameters["ui_theme"] = theme
+    query = urlencode(parameters)
     redirect = RedirectResponse(f"{OIDC_ISSUER}/protocol/openid-connect/auth?{query}")
-    redirect.set_cookie("atlas_oidc_state", state, httponly=True, secure=COOKIE_SECURE, samesite="lax", max_age=300, path="/auth")
+    redirect.set_cookie("atlas_oidc_state", state, httponly=True, secure=COOKIE_SECURE, samesite="lax", max_age=300, path="/api/auth")
+    return_path = workspace_return_path(request.query_params.get("return_to"))
+    if return_path:
+        redirect.set_cookie("atlas_oidc_return", return_path, httponly=True, secure=COOKIE_SECURE, samesite="lax", max_age=300, path="/api/auth")
+    else:
+        redirect.delete_cookie("atlas_oidc_return", path="/api/auth")
     return redirect
 
 
@@ -100,9 +130,11 @@ def oidc_callback(request: Request, code: str | None = None, state: str | None =
             resource_id=user.id,
             details={"provider": "local-oidc"},
         ))
-    response = RedirectResponse(WEB_ORIGIN, status_code=303)
+    return_path = workspace_return_path(request.cookies.get("atlas_oidc_return")) or "/portfolios"
+    response = RedirectResponse(f"{WEB_ORIGIN.rstrip('/')}{return_path}", status_code=303)
     set_session_cookies(response, session_token, csrf)
-    response.delete_cookie("atlas_oidc_state", path="/auth")
+    response.delete_cookie("atlas_oidc_state", path="/api/auth")
+    response.delete_cookie("atlas_oidc_return", path="/api/auth")
     return response
 
 

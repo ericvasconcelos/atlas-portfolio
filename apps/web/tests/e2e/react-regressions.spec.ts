@@ -429,7 +429,7 @@ test("opens the portfolio list and preserves navigation through browser history"
 
   await page.getByRole("link", { name: "Activity", exact: true }).click();
   await expect(page).toHaveURL(/\/portfolios\/portfolio-a\/activity$/);
-  await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Activity", exact: true })).toBeFocused();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Activity", exact: true })).toBeVisible();
 

@@ -117,7 +117,6 @@ export function SimulationScreen({ portfolioId, jobId }: { portfolioId: string; 
 
   return (
     <article className="panel simulation-panel" aria-busy={refreshing || submitting || Boolean(simulationJob && ["queued", "processing"].includes(simulationJob.status))}>
-      <p className="eyebrow">{copy.simulation}</p>
       <h1 id="simulation-heading" tabIndex={-1}>{copy.simulateTrade}</h1>
       <p className="supporting-copy">{copy.simulationFrozenInputs}</p>
       {dashboard && <p className="supporting-copy">{copy.currentPortfolioRevision}: {dashboard.portfolio.version} · {copy.cash}: {moneyLabel(dashboard.cash, currency)}</p>}
@@ -133,7 +132,7 @@ export function SimulationScreen({ portfolioId, jobId }: { portfolioId: string; 
         </select>
         {!simulationAssets.length && <span className="field-help">{copy.noSimulationAssets}</span>}
         <label htmlFor="simulation-quantity">{copy.quantity}</label>
-        <input id="simulation-quantity" name="quantity" type="text" value={draft.quantity} onChange={(event) => updateDraft("quantity", event.target.value)} inputMode="decimal" required placeholder="1" />
+        <input id="simulation-quantity" name="quantity" type="text" value={draft.quantity} onChange={(event) => updateDraft("quantity", event.target.value)} inputMode="decimal" required placeholder={copy.simulationQuantityPlaceholder} />
         <label htmlFor="simulation-fees">{copy.fees}</label>
         <input id="simulation-fees" name="fees" type="text" inputMode="decimal" value={draft.fees} onChange={(event) => updateDraft("fees", event.target.value)} required />
         <p className="field-help">{copy.simulationFeeHelp}</p>

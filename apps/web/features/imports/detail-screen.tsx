@@ -137,7 +137,6 @@ function ImportDetail({ portfolioId, batchId }: { portfolioId: string; batchId: 
 
   return (
     <article className="panel import-panel import-detail-panel">
-      <p className="eyebrow">{copy.statements}</p>
       <h1 id="import-heading" tabIndex={-1}>{copy.importDetails}</h1>
       {detailError && <div role="alert" className="error-message">
         <p>{detailError}</p>

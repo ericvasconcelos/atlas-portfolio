@@ -33,25 +33,45 @@ def test_oidc_session_and_csrf_logout(identity, monkeypatch):
     monkeypatch.setattr(router.httpx, "get", profile)
 
     with TestClient(identity["client"].app, base_url="https://testserver") as browser:
-        login = browser.get("/auth/login", follow_redirects=False)
+        unsupported_preferences = browser.get(
+            "/auth/login",
+            params={"ui_locales": "fr", "ui_theme": "system"},
+            follow_redirects=False,
+        )
+        unsupported_query = parse_qs(urlparse(unsupported_preferences.headers["location"]).query)
+        assert "ui_locales" not in unsupported_query
+        assert "ui_theme" not in unsupported_query
+
+        login = browser.get(
+            "/auth/login",
+            params={"ui_locales": "pt-BR", "ui_theme": "dark", "return_to": "/portfolios"},
+            follow_redirects=False,
+        )
         assert login.status_code == 307
-        state = parse_qs(urlparse(login.headers["location"]).query)["state"][0]
+        authorization_query = parse_qs(urlparse(login.headers["location"]).query)
+        assert authorization_query["ui_locales"] == ["pt-BR"]
+        assert authorization_query["ui_theme"] == ["dark"]
+        state = authorization_query["state"][0]
         assert state == browser.cookies["atlas_oidc_state"]
         assert "HttpOnly" in login.headers["set-cookie"]
-        assert "Path=/auth" in login.headers["set-cookie"]
+        assert "Path=/api/auth" in login.headers["set-cookie"]
 
         mismatched = browser.get("/auth/callback", params={"state": "mismatch", "code": "fixture-code"})
         assert (mismatched.status_code, mismatched.json()) == (400, {"detail": "Invalid OIDC callback"})
-        callback = browser.get("/auth/callback", params={"state": state, "code": "fixture-code"}, follow_redirects=False)
+        callback = browser.get("/auth/callback", params={"state": state, "code": "fixture-code"}, headers={"Cookie": f"atlas_oidc_state={state}"}, follow_redirects=False)
         assert callback.status_code == 303
-        assert callback.headers["location"] == router.WEB_ORIGIN
+        assert callback.headers["location"] == f"{router.WEB_ORIGIN}/portfolios"
         csrf = browser.cookies[CSRF_COOKIE]
         token = browser.cookies[SESSION_COOKIE]
         assert "atlas_oidc_state" not in browser.cookies
-        session_cookie, csrf_cookie, _ = callback.headers.get_list("set-cookie")
+        callback_cookies = callback.headers.get_list("set-cookie")
+        session_cookie = next(cookie for cookie in callback_cookies if cookie.startswith(f"{SESSION_COOKIE}="))
+        csrf_cookie = next(cookie for cookie in callback_cookies if cookie.startswith(f"{CSRF_COOKIE}="))
         assert session_cookie.startswith(f"{SESSION_COOKIE}=") and "HttpOnly" in session_cookie
         assert csrf_cookie.startswith(f"{CSRF_COOKIE}=") and "HttpOnly" not in csrf_cookie
         assert session_cookie.endswith("SameSite=lax")
+        assert any(cookie.startswith("atlas_oidc_state=") and "Max-Age=0" in cookie and "Path=/api/auth" in cookie for cookie in callback_cookies)
+        assert any(cookie.startswith("atlas_oidc_return=") and "Max-Age=0" in cookie and "Path=/api/auth" in cookie for cookie in callback_cookies)
 
         session = browser.get("/api/v1/auth/session").json()
         assert session["authenticated"] is True

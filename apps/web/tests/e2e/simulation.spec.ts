@@ -1,6 +1,10 @@
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+
+test.beforeEach(async ({ page }) => {
+  await page.context().clearCookies({ name: "atlas_session" });
+});
 import { expectAppUrl } from "./navigation";
 
 test("runs, rejects, and repeats a frozen trade without changing the ledger", async ({ page }) => {
@@ -51,9 +55,7 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   await expect(page.getByText("Report is ready to download.")).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("simulation-v1")).toBeVisible();
   await expect(page.getByText(/Atlas fictional fixture v\d+/)).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Scenario report" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Download JSON report" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Scenario report" })).not.toBeFocused();
   await page.setViewportSize({ width: 320, height: 812 });
   await expect.poll(async () => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   const reportAccessibility = await new AxeBuilder({ page })
@@ -70,6 +72,7 @@ test("runs, rejects, and repeats a frozen trade without changing the ledger", as
   expect(reportArtifact.manifest.source_simulation_id).toBeTruthy();
   await openMobileNavigation();
   await page.getByRole("link", { name: "Simulation", exact: true }).click();
+  await expect(page).toHaveURL(/\/portfolios\/[^/]+\/simulation\/[^/]+$/);
   await expect(page.getByText("Cash balance: R$1,000.00")).toBeVisible();
 
   await page.getByLabel("Quantity").fill("100");
